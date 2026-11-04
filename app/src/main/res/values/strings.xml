@@ -293,7 +293,7 @@
     <string name="NfactorTitleNoteIntrahepaticCholangiocarcinoma">N0 No regional lymph node metastasis N1 Regional lymph node metastasis</string>
     <string name="MfactorTitleNoteIntrahepaticCholangiocarcinoma">M0 No distant metastasis M1 Distant metastasis</string>
     <string name="prognosticFactor">Prognostic Factors</string>
-    <string name="chads2AndHelte2s2Title" translatable="false">CHADS2/HELT-E&lt;sub>2&lt;/sub>S&lt;sub>2&lt;/sub> Score</string>
+    <string name="chads2AndHelte2s2Title" translatable="false">CHADS2/CHA&lt;sub>2&lt;/sub>DS&lt;sub>2&lt;/sub>-VASc/HELT-E&lt;sub>2&lt;/sub>S&lt;sub>2&lt;/sub> Score</string>
     <string name="congestiveHearFaiLureHistoryTitle">Congestive heart failure history</string>
     <string name="hepertensionHistoryTitle">Hypertension history</string>
     <string name="age75Title">Age ≥ 75</string>
@@ -304,6 +304,12 @@
     <string name="strokeRateWithoutAnticoagulant">Stroke rate without anticoagulant</string>
     <string name="per100PatientYears" translatable="false">/100 patient-years</string>
     <string name="chads2" translatable="false">CHADS2</string>
+    <string name="cha2ds2Vasc" translatable="false">CHA&lt;sub>2&lt;/sub>DS&lt;sub>2&lt;/sub>-VASc</string>
+    <string name="cha2ds2VascUrl" translatable="false">https://academic.oup.com/eurheartj/article/31/19/2369/442190</string>
+    <string name="leftVentricularDysfunction">Left ventricular dysfunction</string>
+    <string name="thromboembolismHistory">Thrombo-embolism history</string>
+    <string name="vascularDisease">Vascular disease (prior MI, PAD, aortic plaque)</string>
+    <string name="age65To74">Age 65-74 years</string>
     <string name="helte2s2Url" translatable="false">https://pubmed.ncbi.nlm.nih.gov/33762526/</string>
     <string name="elderly">Elderly, Age 75-84 years</string>
     <string name="lowBmi">Low BMI (&lt;18.5 kg/m<sup>2</sup>)</string>

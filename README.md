@@ -20,7 +20,7 @@ Blood Gas Analysis<br>
 Severity of Acute Pancreatitis<br>
 Liver Fibrosis Score System (FIB4, NAFLD Fibrosis Score, ELF Score, APRI, Shear Wave Elastography)<br>
 HOMA-IR/HOMA-β<br>
-CHADS2, HELT-E2S2<br>
+CHADS2, CHA2DS2-VASc, HELT-E2S2<br>
 ECOG PS<br>
 ICD-10<br>
 Wilson's disease scoring system<br>

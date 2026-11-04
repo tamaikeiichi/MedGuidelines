@@ -181,6 +181,10 @@
     <string name="diabetesMellitusHistoryTitle">糖尿病の既往</string>
     <string name="prognosticFactor">予後因子</string>
     <string name="strokeOrTIASymptomsPreviouslyTitle">脳卒中、TIAの既往</string>
+    <string name="leftVentricularDysfunction">左室機能不全</string>
+    <string name="thromboembolismHistory">血栓塞栓症の既往</string>
+    <string name="vascularDisease">血管疾患（心筋梗塞、PAD、大動脈プラーク）</string>
+    <string name="age65To74">年齢65～74歳</string>
     <string name="bCellDysfunction">β細胞機能不全</string>
     <string name="openinresponsetopainappliedtothelimbsorsternum">四肢または胸骨に加えた疼痛刺激に対して開眼</string>
     <string name="opentoverbalcommand">言語による指示で開眼</string>

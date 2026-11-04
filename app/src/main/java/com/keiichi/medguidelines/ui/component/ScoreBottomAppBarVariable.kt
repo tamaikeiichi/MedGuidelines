@@ -4,13 +4,17 @@ package com.keiichi.medguidelines.ui.component
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -45,6 +49,7 @@ fun ScoreBottomAppBarVariable(
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
 
     // Define the style for measurement (should match your Text composable's style)
     val textStyle = TextStyle(
@@ -62,7 +67,13 @@ fun ScoreBottomAppBarVariable(
         BoxWithConstraints(
             //modifier = modifier.fillMaxWidth()
         ) { // The modifier here sets up the context for maxWidth
-            val horizontalPaddingPx = with(density) { (paddingValues * 2).toPx() }
+            // ResultBottomAppBar内のBottomAppBarの左右paddingも引かないと，実際の折り返しより行数を少なく見積もる
+            val appBarPadding = BottomAppBarDefaults.ContentPadding
+            val horizontalPaddingPx = with(density) {
+                (paddingValues * 2 +
+                    appBarPadding.calculateStartPadding(layoutDirection) +
+                    appBarPadding.calculateEndPadding(layoutDirection)).toPx()
+            }
             val availableWidthPx =
                 constraints.maxWidth - ceil(horizontalPaddingPx).toInt() // maxWidth from BoxWithConstraints in pixels
 
