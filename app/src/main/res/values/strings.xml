@@ -249,6 +249,10 @@
     <string name="fib4Url" translatable="false">https://pubmed.ncbi.nlm.nih.gov/36727674/</string>
     <string name="m2bpgi" translatable="false">M2BPGi</string>
     <string name="coi" translatable="false">COI</string>
+    <string name="auMl" translatable="false">AU/mL</string>
+    <string name="f01" translatable="false">F0-1</string>
+    <string name="f23" translatable="false">F2-3</string>
+    <string name="f4" translatable="false">F4</string>
     <string name="stage3">Stage 3</string>
     <string name="stage4">Stage 4</string>
     <string name="m2bpgiUrl" translatable="false">https://pubmed.ncbi.nlm.nih.gov/25326152/</string>

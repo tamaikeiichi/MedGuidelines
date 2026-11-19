@@ -37,6 +37,7 @@ import com.keiichi.medguidelines.data.noYes
 import com.keiichi.medguidelines.ui.component.Dimensions
 import com.keiichi.medguidelines.ui.component.FactorAlerts
 import com.keiichi.medguidelines.ui.component.GraphAndThreshold
+import com.keiichi.medguidelines.ui.component.GraphAndThresholdSixSegments
 import com.keiichi.medguidelines.ui.component.InputValue
 import com.keiichi.medguidelines.ui.component.MedGuidelinesCard
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
@@ -283,14 +284,16 @@ fun LiverFibrosisScoreSystemScreen(
                         text = stringResource(R.string.elfScore),
                         modifier = Modifier.textModifier()
                     )
-                    GraphAndThreshold(
-                        maxValue = 14F,
+                    GraphAndThresholdSixSegments(
+                        maxValue = 13F,
                         minValue = 6F,
-                        firstThreshold = 9.8F,
-                        secondThreshold = 10.5F,
-                        firstLabel = "",
-                        secondLabel = stringResource(R.string.f2),
-                        thirdLabel = stringResource(R.string.f3),
+                        firstThreshold = 7.7F,
+                        secondThreshold = 9.2F,
+                        thirdThreshold = 10.5F,
+                        fourthThreshold = 11.3F,
+                        firstLabel = stringResource(R.string.f01),
+                        thirdLabel = stringResource(R.string.f23),
+                        fifthLabel = stringResource(R.string.f4),
                         score = allScores.elfScore
                     )
                     FlowRow {
@@ -347,13 +350,13 @@ fun LiverFibrosisScoreSystemScreen(
                         modifier = Modifier.textModifier()
                     )
                     GraphAndThreshold(
-                        maxValue = 3F,
+                        maxValue = 4F,
                         minValue = 0.01F,
-                        firstThreshold = 0.94F,
-                        secondThreshold = 1.46F,
-                        firstLabel = stringResource(R.string.bruntStaging),
-                        secondLabel = stringResource(R.string.stage3),
-                        thirdLabel = stringResource(R.string.stage4),
+                        firstThreshold = 1.02F,
+                        secondThreshold = 2.36F,
+                        firstLabel = stringResource(R.string.f01),
+                        secondLabel = stringResource(R.string.f23),
+                        thirdLabel = stringResource(R.string.f4),
                         score = allScores.m2bpgi
                     )
                     FactorAlerts(
@@ -528,7 +531,7 @@ fun inputAndCalculate(
             )
             InputValue(
                 label = R.string.m2bpgi, value = m2bpgi,
-                japaneseUnit = R.string.coi, //changeUnit = false
+                japaneseUnit = R.string.auMl, //changeUnit = false
             )
             InputValue(
                 label = R.string.type4collagen7S, value = t4c7score,

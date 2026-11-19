@@ -145,16 +145,22 @@ fun GraphAndThresholdSixSegments(
     )
     {
         drawIntoCanvas {
+            // Unused thresholds (0F) are skipped so the color stops stay in ascending order.
             val rectColorStops =
-                    arrayOf(
-                        0.0f to finalGreenColor,
-                        ((firstThreshold - minValue) / (maxValue - minValue)) to finalG2y1Color,
-                        ((secondThreshold - minValue) / (maxValue - minValue)) to finalG1y2color,
-                        ((thirdThreshold - minValue) / (maxValue - minValue)) to finalYellowColor,
-                        ((fourthThreshold - minValue) / (maxValue - minValue)) to finalY2r1Color,
-                        ((fifthThreshold - minValue) / (maxValue - minValue)) to finalY1r2Color,
-                        1.0f to finalRedColor
-                    )
+                    (listOf(0.0f to finalGreenColor) +
+                        listOf(
+                            firstThreshold to finalG2y1Color,
+                            secondThreshold to finalG1y2color,
+                            thirdThreshold to finalYellowColor,
+                            fourthThreshold to finalY2r1Color,
+                            fifthThreshold to finalY1r2Color,
+                        )
+                            .filter { (threshold, _) -> threshold != 0F }
+                            .map { (threshold, color) ->
+                                ((threshold - minValue) / (maxValue - minValue)) to color
+                            } +
+                        listOf(1.0f to finalRedColor)
+                    ).toTypedArray()
             val rectGradient = Brush.horizontalGradient(
                 colorStops = rectColorStops,
                 startX = size.width * (0),
