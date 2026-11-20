@@ -939,4 +939,73 @@
     <string name="icdOEdition4" translatable="false">4</string>
     <string name="icdo4" translatable="false">ICD-O-4</string>
     <string name="icdo4url" translatable="false">https://tumourclassification.iarc.who.int/icd-o-4/</string>
+    <!-- Abbey Pain Scale: version-specific wording is kept verbatim from each paper -->
+    <string name="abbeyOriginalRefTitle" translatable="false">Abbey J, et al. The Abbey pain scale: a 1-minute numerical indicator for people with end-stage dementia. Int J Palliat Nurs. 2004;10(1):6-13.</string>
+    <string name="abbeyOriginalUrl" translatable="false">https://doi.org/10.12968/ijpn.2004.10.1.12013</string>
+    <string name="abbeyJapaneseRefTitle" translatable="false">Takai Y, et al. Abbey Pain Scale: Development and validation of the Japanese version. Geriatr Gerontol Int. 2010;10:145-153.</string>
+    <string name="abbeyJapaneseUrl" translatable="false">https://doi.org/10.1111/j.1447-0594.2009.00568.x</string>
+    <string name="abbeyOriginalQ1" translatable="false">Q1. Vocalization</string>
+    <string name="abbeyOriginalQ1Note" translatable="false">e.g. whimpering, groaning, crying</string>
+    <string name="abbeyOriginalQ2" translatable="false">Q2. Facial expression</string>
+    <string name="abbeyOriginalQ2Note" translatable="false">e.g. looking tense, frowning, grimacing, looking frightened</string>
+    <string name="abbeyOriginalQ3" translatable="false">Q3. Change in body language</string>
+    <string name="abbeyOriginalQ3Note" translatable="false">e.g. fidgeting, rocking, guarding part of body, withdrawn</string>
+    <string name="abbeyOriginalQ4" translatable="false">Q4. Behavioural change</string>
+    <string name="abbeyOriginalQ4Note" translatable="false">e.g. increased confusion, refusing to eat, alteration in usual patterns</string>
+    <string name="abbeyOriginalQ5" translatable="false">Q5. Physiological change</string>
+    <string name="abbeyOriginalQ5Note" translatable="false">e.g. temperature, pulse or blood pressure outside normal limits, perspiring, flushing or pallor</string>
+    <string name="abbeyOriginalQ6" translatable="false">Q6. Physical changes</string>
+    <string name="abbeyOriginalQ6Note" translatable="false">e.g. skin tears, pressure areas, arthritis, contractures, previous injuries</string>
+    <string name="abbeyOriginalAbsent" translatable="false">Absent</string>
+    <string name="abbeyOriginalMild" translatable="false">Mild</string>
+    <string name="abbeyOriginalModerate" translatable="false">Moderate</string>
+    <string name="abbeyOriginalSevere" translatable="false">Severe</string>
+    <string name="abbeyOriginalNoPain" translatable="false">No pain</string>
+    <string name="abbeyJapaneseQ1" translatable="false">問1．声をあげる</string>
+    <string name="abbeyJapaneseQ1Note" translatable="false">例：しくしく泣いている，うめき声をあげる，泣きわめいている</string>
+    <string name="abbeyJapaneseQ2" translatable="false">問2．表情</string>
+    <string name="abbeyJapaneseQ2Note" translatable="false">例：緊張して見える，顔をしかめる，苦悶の表情をしている，おびえて見える</string>
+    <string name="abbeyJapaneseQ3" translatable="false">問3．ボディランゲージの変化</string>
+    <string name="abbeyJapaneseQ3Note" translatable="false">例：落ち着かずそわそわしている，体をゆらす，体の一部をかばう，体をよける</string>
+    <string name="abbeyJapaneseQ4" translatable="false">問4．行動の変化</string>
+    <string name="abbeyJapaneseQ4Note" translatable="false">例：混乱状態の増強，食事の拒否，通常の状態からの変化</string>
+    <string name="abbeyJapaneseQ5" translatable="false">問5．生理学的変化</string>
+    <string name="abbeyJapaneseQ5Note" translatable="false">例：体温，脈拍または血圧が正常な範囲外，発汗，顔面紅潮または蒼白</string>
+    <string name="abbeyJapaneseQ6" translatable="false">問6．身体的変化</string>
+    <string name="abbeyJapaneseQ6Note" translatable="false">例：皮膚の損傷，圧迫されている局所がある，関節炎，拘縮，傷害の既往</string>
+    <string name="abbeyJapaneseAbsent" translatable="false">なし</string>
+    <string name="abbeyJapaneseMild" translatable="false">軽度</string>
+    <string name="abbeyJapaneseModerate" translatable="false">中程度</string>
+    <string name="abbeyJapaneseSevere" translatable="false">重度</string>
+    <string name="abbeyJapaneseNoPain" translatable="false">痛みなし</string>
+    <string name="abbeyPainScaleTitle">Abbey Pain Scale</string>
+    <string name="abbeyVersion">Version</string>
+    <string name="abbeyPainScaleNote">For measurement of pain in people with dementia who cannot verbalize. While observing the resident, score questions 1 to 6.</string>
+    <string name="abbeyOriginalVersionLabel">Original (Abbey 2004)</string>
+    <string name="abbeyJapaneseVersionLabel">Japanese version (APS-J, Takai 2010)</string>
+    <string name="painKeyword">Pain</string>
+    <string name="dementiaKeyword">Dementia</string>
+    <!-- modRDOS-4 (GRAP): English only for now -->
+    <string name="modRdos4Title" translatable="false">modRDOS-4 (GRAP)</string>
+    <string name="modRdos4RefTitle" translatable="false">Wong RX, et al. Exploration and Development of a Simpler Respiratory Distress Observation Scale (modRDOS-4) as a Dyspnea Screening Tool: A Prospective Bedside Study. Palliat Med Rep. 2021;2(1):9-14.</string>
+    <string name="modRdos4Url" translatable="false">https://doi.org/10.1089/pmr.2020.0094</string>
+    <string name="modRdos4Note" translatable="false">Dyspnea screening tool for patients unable to self-report (adults; not for patients with neuromuscular disorders). Not externally validated.\nTotal ≥6: moderate-to-severe dyspnea (sensitivity 78%, specificity 90%).\nTotal ≥4: moderate-to-severe dyspnea (sensitivity 98%, specificity 43%).</string>
+    <string name="modRdos4GruntingTitle" translatable="false">Grunting</string>
+    <string name="modRdos4GruntingAbsent" translatable="false">Absent (0)</string>
+    <string name="modRdos4GruntingPresent" translatable="false">Present (1.5)</string>
+    <string name="modRdos4RespiratoryRateTitle" translatable="false">Respiratory rate (/min)</string>
+    <string name="modRdos4Rr18OrLess" translatable="false">≤18 (0)</string>
+    <string name="modRdos4RrOver18" translatable="false">&gt;18 and &lt;30 (2)</string>
+    <string name="modRdos4Rr30OrMore" translatable="false">≥30 (2.5)</string>
+    <string name="modRdos4AccessoryMuscleTitle" translatable="false">Accessory muscle use (clavicle rise)</string>
+    <string name="modRdos4AccessoryNone" translatable="false">None (0)</string>
+    <string name="modRdos4AccessorySlight" translatable="false">Slight (2)</string>
+    <string name="modRdos4AccessoryPronounced" translatable="false">Pronounced (4)</string>
+    <string name="modRdos4ParadoxicalBreathingTitle" translatable="false">Paradoxical breathing</string>
+    <string name="modRdos4ParadoxicalAbsent" translatable="false">Absent (0)</string>
+    <string name="modRdos4ParadoxicalPresent" translatable="false">Present (1)</string>
+    <string name="modRdos4Likely" translatable="false">≥6: moderate-to-severe dyspnea likely</string>
+    <string name="modRdos4Possible" translatable="false">≥4: possible moderate-to-severe dyspnea</string>
+    <string name="modRdos4BelowCutoff" translatable="false">Below cutoff</string>
+    <string name="dyspneaKeyword" translatable="false">Dyspnea</string>
 </resources>

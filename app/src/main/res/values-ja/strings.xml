@@ -577,4 +577,11 @@
     <string name="TfactorTitleNoteOropharyngealHpvAssociated">&lt;b>T0&lt;/b> 原発腫瘍を認めないが、p16陽性（HPV関連）の頸部リンパ節転移を認める\n&lt;b>T1&lt;/b> 最大径2cm以下の腫瘍*\n&lt;b>T2&lt;/b> 最大径2cmを超え4cm以下の腫瘍\n&lt;b>T3&lt;/b> 最大径4cmを超える腫瘍、または喉頭蓋舌面への進展\n&lt;b>T4&lt;/b> 以下のいずれかに浸潤する腫瘍：喉頭**、舌深層筋（外舌筋：オトガイ舌筋、舌骨舌筋、口蓋舌筋、茎突舌筋）、内側または外側翼突筋、硬口蓋、下顎骨、翼状突起（内側板および/または外側板）、上咽頭、頭蓋底、または頸動脈を全周性に取り囲む腫瘍\n* 扁桃陰窩と舌扁桃は解剖学的に基底膜が不完全であるため、上皮内癌は認めない。\n** 舌根および喉頭蓋谷の原発腫瘍が喉頭蓋舌面へ粘膜進展していても、喉頭浸潤とはみなさない。</string>
     <string name="NfactorTitleNoteOropharyngealHpvAssociated">&lt;b>N0&lt;/b> 領域リンパ節転移なし\n&lt;b>N1&lt;/b> 同側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENEなし\n&lt;b>N2&lt;/b> 同側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENE*あり、または対側もしくは両側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENEなし\n&lt;b>N3&lt;/b> 最大径6cmを超えるリンパ節転移、または画像上明らかなENEおよび/または臨床的ENE*を伴う対側もしくは両側のリンパ節転移\n* 画像上のENE（iENE）：適切な形態画像で、腫瘍がリンパ節被膜を越えてリンパ節周囲脂肪または隣接組織（皮膚、筋、神経血管構造など）に浸潤している明らかな画像所見、または癒合リンパ節腫瘤（隣接する2個のリンパ節の間の組織面と被膜が消失し、分けられない単一の構造に融合したもの）をいう。\n臨床的ENE（節外進展）：皮膚浸潤、深部の筋や隣接する解剖学的構造への固定を伴う軟部組織浸潤、または神経浸潤の臨床所見がある場合と定義する。\n正中のリンパ節は同側リンパ節とみなす。</string>
     <string name="TfactorTitleNoteOropharyngealHpvIndependent">&lt;b>Tis&lt;/b> 上皮内癌\n&lt;b>T1&lt;/b> 最大径2cm以下の腫瘍\n&lt;b>T2&lt;/b> 最大径2cmを超え4cm以下の腫瘍\n&lt;b>T3&lt;/b> 最大径4cmを超える腫瘍、または喉頭蓋舌面への進展\n&lt;b>T4a&lt;/b> 以下のいずれかに浸潤する腫瘍：喉頭*、舌深層筋（外舌筋：オトガイ舌筋、舌骨舌筋、口蓋舌筋、茎突舌筋）、内側翼突筋、硬口蓋、下顎骨\n&lt;b>T4b&lt;/b> 以下のいずれかに浸潤する腫瘍：外側翼突筋、翼状突起、上咽頭、頭蓋底、または頸動脈を全周性に取り囲む腫瘍\n* 舌根および喉頭蓋谷の原発腫瘍が喉頭蓋舌面へ粘膜進展していても、喉頭浸潤とはみなさない。</string>
+    <string name="abbeyPainScaleTitle">アビー痛みスケール</string>
+    <string name="abbeyVersion">版</string>
+    <string name="abbeyPainScaleNote">言葉で表現することができない認知症の方の疼痛測定のために。入所者を観察しながら問1から6に点数をつける。</string>
+    <string name="abbeyOriginalVersionLabel">オリジナル版 (Abbey 2004)</string>
+    <string name="abbeyJapaneseVersionLabel">日本版 (APS-J, Takai 2010)</string>
+    <string name="painKeyword">痛み</string>
+    <string name="dementiaKeyword">認知症</string>
 </resources>

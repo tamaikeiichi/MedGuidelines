@@ -8,7 +8,9 @@ import com.keiichi.medguidelines.ScreenRoute
 import com.keiichi.medguidelines.ui.screen.AcutePancreatitisScreen
 import com.keiichi.medguidelines.ui.screen.AcuteTonsillitisAlgorithmScreen
 import com.keiichi.medguidelines.ui.screen.AdropScreen
+import com.keiichi.medguidelines.ui.screen.AbbeyPainScaleScreen
 import com.keiichi.medguidelines.ui.screen.AihScreen
+import com.keiichi.medguidelines.ui.screen.ModRdos4Screen
 import com.keiichi.medguidelines.ui.screen.AldreteScreen
 import com.keiichi.medguidelines.ui.screen.BloodGasAnalysisScreen
 import com.keiichi.medguidelines.ui.screen.Chads2Screen
@@ -91,6 +93,8 @@ enum class ActionType {
     NAVIGATE_TO_DPC,
     NAVIGATE_TO_SHOBYOMEI,
     NAVIGATE_TO_AIH,
+    NAVIGATE_TO_ABBEY_PAIN_SCALE,
+    NAVIGATE_TO_MODRDOS4,
     NAVIGATE_TO_ICDO3,
     NAVIGATE_TO_MOAAS,
     NAVIGATE_TO_MELD,
@@ -229,6 +233,15 @@ val itemsList = listOf(
         keywords = listOf(
             R.string.autoimmuneHepatitis
         )),
+    ListItemData(R.string.abbeyPainScaleTitle, ActionType.NAVIGATE_TO_ABBEY_PAIN_SCALE,
+        keywords = listOf(
+            R.string.painKeyword,
+            R.string.dementiaKeyword
+        )),
+    ListItemData(R.string.modRdos4Title, ActionType.NAVIGATE_TO_MODRDOS4,
+        keywords = listOf(
+            R.string.dyspneaKeyword
+        )),
     ListItemData(R.string.icdO3Title, ActionType.NAVIGATE_TO_ICDO3,
         keywords = listOf(
             R.string.icdo3,
@@ -291,6 +304,8 @@ data class IndexScreenActions(
     val navigateToDpc: () -> Unit,
     val navigateToShobyomei: () -> Unit,
     val navigateToAih: () -> Unit,
+    val navigateToAbbeyPainScale: () -> Unit,
+    val navigateToModRdos4: () -> Unit,
     val navigateToIcdO3: () -> Unit,
     val navigateToMoaas: () -> Unit,
     val navigateToMeld: () -> Unit,
@@ -346,6 +361,8 @@ fun rememberIndexScreenActions(navController: NavHostController): IndexScreenAct
         navigateToDpc = {navController.navigate("DpcScreen")},
         navigateToShobyomei = {navController.navigate("ShobyomeiScreen")},
         navigateToAih = {navController.navigate("AihScreen")},
+        navigateToAbbeyPainScale = {navController.navigate("AbbeyPainScaleScreen")},
+        navigateToModRdos4 = {navController.navigate("ModRdos4Screen")},
         navigateToIcdO3 = {navController.navigate("IcdO3Screen")},
         navigateToMoaas = {navController.navigate("MoaasScreen")},
         navigateToMeld = {navController.navigate("MeldScreen")},
@@ -407,6 +424,8 @@ fun getAppScreens(sofaViewModel: SofaViewModel): List<ScreenRoute> {
         ScreenRoute("DpcScreen") { navController -> DpcScreen(navController) },
         ScreenRoute("ShobyomeiScreen") { navController -> ShobyomeiScreen(navController) },
         ScreenRoute("AihScreen") { navController -> AihScreen(navController)},
+        ScreenRoute("AbbeyPainScaleScreen") { navController -> AbbeyPainScaleScreen(navController)},
+        ScreenRoute("ModRdos4Screen") { navController -> ModRdos4Screen(navController)},
         ScreenRoute("IcdO3Screen") { navController -> IcdO3Screen(navController) },
         ScreenRoute("MoaasScreen") { navController -> MoaasScreen(navController) },
         ScreenRoute("MeldScreen") { navController -> MeldScreen(navController) },
@@ -456,6 +475,8 @@ fun IndexScreenActions.executeNavigation(actionType: ActionType) {
         ActionType.NAVIGATE_TO_DPC -> this.navigateToDpc()
         ActionType.NAVIGATE_TO_SHOBYOMEI -> this.navigateToShobyomei()
         ActionType.NAVIGATE_TO_AIH -> this.navigateToAih()
+        ActionType.NAVIGATE_TO_ABBEY_PAIN_SCALE -> this.navigateToAbbeyPainScale()
+        ActionType.NAVIGATE_TO_MODRDOS4 -> this.navigateToModRdos4()
         ActionType.NAVIGATE_TO_ICDO3 -> this.navigateToIcdO3()
         ActionType.NAVIGATE_TO_MOAAS -> this.navigateToMoaas()
         ActionType.NAVIGATE_TO_MELD -> this.navigateToMeld()
