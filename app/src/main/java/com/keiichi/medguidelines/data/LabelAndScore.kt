@@ -6,7 +6,9 @@ import com.keiichi.medguidelines.R
 data class LabelAndScore(
     @StringRes val labelResId: Int,
     val score: Int,
-    @StringRes val descriptionResId: Int? = null
+    @StringRes val descriptionResId: Int? = null,
+    // Shown inside the radio button instead of score, e.g. "1.5".
+    val scoreText: String? = null,
 )
 
 

@@ -46,7 +46,8 @@ fun AbbeyPainScaleScreen(navController: NavController) {
         else -> version.severe
     }
     val displayText = buildAnnotatedString {
-        append("Score: ")
+        append(parseStyledString(version.totalScore))
+        append(": ")
         append(totalScore.toString())
         append(" (")
         append(parseStyledString(category))

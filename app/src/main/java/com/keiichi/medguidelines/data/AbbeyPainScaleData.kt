@@ -17,6 +17,7 @@ data class AbbeyItem(
 
 data class AbbeyVersion(
     val items: List<AbbeyItem>,
+    @StringRes val totalScore: Int,
     @StringRes val noPain: Int,
     @StringRes val mild: Int,
     @StringRes val moderate: Int,
@@ -51,6 +52,7 @@ val abbeyOriginalVersion = AbbeyVersion(
         AbbeyItem(R.string.abbeyOriginalQ5, R.string.abbeyOriginalQ5Note, abbeyOriginalOptions),
         AbbeyItem(R.string.abbeyOriginalQ6, R.string.abbeyOriginalQ6Note, abbeyOriginalOptions),
     ),
+    totalScore = R.string.abbeyOriginalTotalScore,
     noPain = R.string.abbeyOriginalNoPain,
     mild = R.string.abbeyOriginalMild,
     moderate = R.string.abbeyOriginalModerate,
@@ -66,6 +68,7 @@ val abbeyJapaneseVersion = AbbeyVersion(
         AbbeyItem(R.string.abbeyJapaneseQ5, R.string.abbeyJapaneseQ5Note, abbeyJapaneseOptions),
         AbbeyItem(R.string.abbeyJapaneseQ6, R.string.abbeyJapaneseQ6Note, abbeyJapaneseOptions),
     ),
+    totalScore = R.string.abbeyJapaneseTotalScore,
     noPain = R.string.abbeyJapaneseNoPain,
     mild = R.string.abbeyJapaneseMild,
     moderate = R.string.abbeyJapaneseModerate,

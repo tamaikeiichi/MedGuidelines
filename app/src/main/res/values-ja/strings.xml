@@ -584,4 +584,22 @@
     <string name="abbeyJapaneseVersionLabel">日本版 (APS-J, Takai 2010)</string>
     <string name="painKeyword">痛み</string>
     <string name="dementiaKeyword">認知症</string>
+    <string name="modRdos4Note">自己申告できない患者の呼吸困難スクリーニングツール（成人対象，神経筋疾患の患者には用いない）。外的妥当性は未検証。日本語版は言語的妥当性のみ確認されている。\n中等度から重度の呼吸困難を検出するスコアは，\n≧6で感度78%，特異度90%\n≧4で感度98%，特異度43%</string>
+    <string name="modRdos4Score">スコア</string>
+    <string name="modRdos4GruntingTitle">呻き声</string>
+    <string name="modRdos4GruntingAbsent">なし</string>
+    <string name="modRdos4GruntingPresent">あり</string>
+    <string name="modRdos4RespiratoryRateTitle">呼吸数 (/分)</string>
+    <string name="modRdos4RrOver18">&gt;18かつ&lt;30</string>
+    <string name="modRdos4AccessoryMuscleTitle">呼吸補助筋の使用（鎖骨上昇）</string>
+    <string name="modRdos4AccessoryNone">なし</string>
+    <string name="modRdos4AccessorySlight">軽度</string>
+    <string name="modRdos4AccessoryPronounced">明白</string>
+    <string name="modRdos4ParadoxicalBreathingTitle">吸気時の腹部陥没</string>
+    <string name="modRdos4ParadoxicalAbsent">なし</string>
+    <string name="modRdos4ParadoxicalPresent">あり</string>
+    <string name="modRdos4Likely">≧6：中等度から重度の呼吸困難の可能性が高い</string>
+    <string name="modRdos4Possible">≧4：中等度から重度の呼吸困難の可能性あり</string>
+    <string name="modRdos4BelowCutoff">4未満</string>
+    <string name="dyspneaKeyword">呼吸困難</string>
 </resources>

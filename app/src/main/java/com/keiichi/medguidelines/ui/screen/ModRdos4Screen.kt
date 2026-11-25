@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,14 +20,11 @@ import com.keiichi.medguidelines.data.modRdos4AccessoryMuscle
 import com.keiichi.medguidelines.data.modRdos4Grunting
 import com.keiichi.medguidelines.data.modRdos4ParadoxicalBreathing
 import com.keiichi.medguidelines.data.modRdos4RespiratoryRate
-import com.keiichi.medguidelines.ui.component.Dimensions
-import com.keiichi.medguidelines.ui.component.MedGuidelinesCard
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
 import com.keiichi.medguidelines.ui.component.ScoreBottomAppBarVariable
 import com.keiichi.medguidelines.ui.component.TextAndUrl
 import com.keiichi.medguidelines.ui.component.TitleTopAppBarVariable
 import com.keiichi.medguidelines.ui.component.buttonAndScoreWithScoreDisplayed
-import com.keiichi.medguidelines.ui.component.cardModifier
 import com.keiichi.medguidelines.ui.component.parseStyledString
 
 @Composable
@@ -43,7 +39,8 @@ fun ModRdos4Screen(navController: NavController) {
         else -> R.string.modRdos4BelowCutoff
     }
     val displayText = buildAnnotatedString {
-        append("Score: ")
+        append(parseStyledString(R.string.modRdos4Score))
+        append(": ")
         append(total.toString())
         append(" (")
         append(parseStyledString(interpretation))
@@ -57,7 +54,9 @@ fun ModRdos4Screen(navController: NavController) {
                 navController = navController,
                 references = listOf(
                     TextAndUrl(R.string.modRdos4RefTitle, R.string.modRdos4Url),
-                )
+                    TextAndUrl(R.string.modRdos4JapaneseRefTitle, R.string.modRdos4JapaneseUrl),
+                ),
+                helpMessageResId = R.string.modRdos4Note,
             )
         },
         bottomBar = {
@@ -69,12 +68,6 @@ fun ModRdos4Screen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
         ) {
-            MedGuidelinesCard(modifier = Modifier.cardModifier()) {
-                Text(
-                    text = parseStyledString(R.string.modRdos4Note),
-                    modifier = Modifier.padding(Dimensions.textPadding)
-                )
-            }
             totalHalfPoints = modRdos4TotalHalfPoints()
         }
     }
@@ -85,22 +78,18 @@ private fun modRdos4TotalHalfPoints(): Int {
     val grunting = buttonAndScoreWithScoreDisplayed(
         optionsWithScores = modRdos4Grunting,
         title = R.string.modRdos4GruntingTitle,
-        isNumberDisplayed = false,
     )
     val respiratoryRate = buttonAndScoreWithScoreDisplayed(
         optionsWithScores = modRdos4RespiratoryRate,
         title = R.string.modRdos4RespiratoryRateTitle,
-        isNumberDisplayed = false,
     )
     val accessoryMuscle = buttonAndScoreWithScoreDisplayed(
         optionsWithScores = modRdos4AccessoryMuscle,
         title = R.string.modRdos4AccessoryMuscleTitle,
-        isNumberDisplayed = false,
     )
     val paradoxicalBreathing = buttonAndScoreWithScoreDisplayed(
         optionsWithScores = modRdos4ParadoxicalBreathing,
         title = R.string.modRdos4ParadoxicalBreathingTitle,
-        isNumberDisplayed = false,
     )
     return grunting + respiratoryRate + accessoryMuscle + paradoxicalBreathing
 }

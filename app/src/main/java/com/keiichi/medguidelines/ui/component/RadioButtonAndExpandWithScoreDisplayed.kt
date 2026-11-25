@@ -222,7 +222,7 @@ fun RadioButtonAndExpandWithScoreDisplayed(
                                             //.padding(bottom = 1.dp)
                                             //.wrapContentSize(),
                                             //.offset(y = (-1).dp),
-                                            text = "${option.score}",
+                                            text = option.scoreText ?: "${option.score}",
                                             color = if (isSelected) {
                                                 // Change text color to be visible on the selected radio button color
                                                 MaterialTheme.colorScheme.onPrimary
@@ -231,7 +231,8 @@ fun RadioButtonAndExpandWithScoreDisplayed(
                                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                             },
                                             style = TextStyle(
-                                                fontSize = 14.sp,
+                                                // Shrink decimals such as "1.5" to fit the circle.
+                                                fontSize = if ((option.scoreText?.length ?: 0) > 2) 12.sp else 14.sp,
                                             )
                                         )
                                     }

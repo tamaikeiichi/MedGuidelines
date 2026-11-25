@@ -960,6 +960,7 @@
     <string name="abbeyOriginalMild" translatable="false">Mild</string>
     <string name="abbeyOriginalModerate" translatable="false">Moderate</string>
     <string name="abbeyOriginalSevere" translatable="false">Severe</string>
+    <string name="abbeyOriginalTotalScore" translatable="false">Score</string>
     <string name="abbeyOriginalNoPain" translatable="false">No pain</string>
     <string name="abbeyJapaneseQ1" translatable="false">問1．声をあげる</string>
     <string name="abbeyJapaneseQ1Note" translatable="false">例：しくしく泣いている，うめき声をあげる，泣きわめいている</string>
@@ -977,6 +978,7 @@
     <string name="abbeyJapaneseMild" translatable="false">軽度</string>
     <string name="abbeyJapaneseModerate" translatable="false">中程度</string>
     <string name="abbeyJapaneseSevere" translatable="false">重度</string>
+    <string name="abbeyJapaneseTotalScore" translatable="false">スコア</string>
     <string name="abbeyJapaneseNoPain" translatable="false">痛みなし</string>
     <string name="abbeyPainScaleTitle">Abbey Pain Scale</string>
     <string name="abbeyVersion">Version</string>
@@ -985,27 +987,31 @@
     <string name="abbeyJapaneseVersionLabel">Japanese version (APS-J, Takai 2010)</string>
     <string name="painKeyword">Pain</string>
     <string name="dementiaKeyword">Dementia</string>
-    <!-- modRDOS-4 (GRAP): English only for now -->
-    <string name="modRdos4Title" translatable="false">modRDOS-4 (GRAP)</string>
+    <!-- modRDOS-4: Japanese wording from Hirahara S, et al. 2023, Table 3 -->
+    <string name="modRdos4Title" translatable="false">modRDOS-4</string>
     <string name="modRdos4RefTitle" translatable="false">Wong RX, et al. Exploration and Development of a Simpler Respiratory Distress Observation Scale (modRDOS-4) as a Dyspnea Screening Tool: A Prospective Bedside Study. Palliat Med Rep. 2021;2(1):9-14.</string>
     <string name="modRdos4Url" translatable="false">https://doi.org/10.1089/pmr.2020.0094</string>
-    <string name="modRdos4Note" translatable="false">Dyspnea screening tool for patients unable to self-report (adults; not for patients with neuromuscular disorders). Not externally validated.\nTotal ≥6: moderate-to-severe dyspnea (sensitivity 78%, specificity 90%).\nTotal ≥4: moderate-to-severe dyspnea (sensitivity 98%, specificity 43%).</string>
-    <string name="modRdos4GruntingTitle" translatable="false">Grunting</string>
-    <string name="modRdos4GruntingAbsent" translatable="false">Absent (0)</string>
-    <string name="modRdos4GruntingPresent" translatable="false">Present (1.5)</string>
-    <string name="modRdos4RespiratoryRateTitle" translatable="false">Respiratory rate (/min)</string>
-    <string name="modRdos4Rr18OrLess" translatable="false">≤18 (0)</string>
-    <string name="modRdos4RrOver18" translatable="false">&gt;18 and &lt;30 (2)</string>
-    <string name="modRdos4Rr30OrMore" translatable="false">≥30 (2.5)</string>
-    <string name="modRdos4AccessoryMuscleTitle" translatable="false">Accessory muscle use (clavicle rise)</string>
-    <string name="modRdos4AccessoryNone" translatable="false">None (0)</string>
-    <string name="modRdos4AccessorySlight" translatable="false">Slight (2)</string>
-    <string name="modRdos4AccessoryPronounced" translatable="false">Pronounced (4)</string>
-    <string name="modRdos4ParadoxicalBreathingTitle" translatable="false">Paradoxical breathing</string>
-    <string name="modRdos4ParadoxicalAbsent" translatable="false">Absent (0)</string>
-    <string name="modRdos4ParadoxicalPresent" translatable="false">Present (1)</string>
-    <string name="modRdos4Likely" translatable="false">≥6: moderate-to-severe dyspnea likely</string>
-    <string name="modRdos4Possible" translatable="false">≥4: possible moderate-to-severe dyspnea</string>
-    <string name="modRdos4BelowCutoff" translatable="false">Below cutoff</string>
-    <string name="dyspneaKeyword" translatable="false">Dyspnea</string>
+    <string name="modRdos4JapaneseRefTitle" translatable="false">平原佐斗司, 他. 言語妥当性が担保された日本語版 modRDOS-4 の開発～在宅ケアや施設で使用できる呼吸困難の客観的評価尺度～. 日本在宅医療連合学会誌. 2023;4(4):9-15.</string>
+    <string name="modRdos4JapaneseUrl" translatable="false">https://doi.org/10.34458/jahcm.4.4_9</string>
+    <string name="modRdos4Note">Dyspnea screening tool for patients unable to self-report (adults; not for patients with neuromuscular disorders). Not externally validated.\nTotal ≥6: moderate-to-severe dyspnea (sensitivity 78%, specificity 90%).\nTotal ≥4: moderate-to-severe dyspnea (sensitivity 98%, specificity 43%).</string>
+    <string name="modRdos4Score">Score</string>
+    <string name="modRdos4GruntingTitle">Grunting</string>
+    <string name="modRdos4GruntingAbsent">Absent</string>
+    <string name="modRdos4GruntingPresent">Present</string>
+    <string name="modRdos4RespiratoryRateTitle">Respiratory rate (/min)</string>
+    <string name="modRdos4Rr18OrLess" translatable="false">≤18</string>
+    <string name="modRdos4RrOver18">&gt;18 and &lt;30</string>
+    <string name="modRdos4Rr30OrMore" translatable="false">≥30</string>
+    <string name="modRdos4AccessoryMuscleTitle">Accessory muscle use (clavicle rise)</string>
+    <string name="modRdos4AccessoryNone">None</string>
+    <string name="modRdos4AccessorySlight">Slight</string>
+    <string name="modRdos4AccessoryPronounced">Pronounced</string>
+    <string name="modRdos4ParadoxicalBreathingTitle">Paradoxical breathing</string>
+    <string name="modRdos4ParadoxicalAbsent">Absent</string>
+    <string name="modRdos4ParadoxicalPresent">Present</string>
+    <string name="modRdos4Likely">≥6: moderate-to-severe dyspnea likely</string>
+    <string name="modRdos4Possible">≥4: possible moderate-to-severe dyspnea</string>
+    <string name="modRdos4BelowCutoff">Below cutoff</string>
+    <string name="dyspneaKeyword">Dyspnea</string>
+    <string name="dyspneaJapaneseSynonymKeyword" translatable="false">呼吸苦</string>
 </resources>

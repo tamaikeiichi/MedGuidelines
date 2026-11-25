@@ -189,7 +189,10 @@ val itemsList = listOf(
         )
     ),
     ListItemData(R.string.infusionCalculator, ActionType.NAVIGATE_TO_INFUSION_CALCULATOR),
-    ListItemData(R.string.netakiridoTitle, ActionType.NAVIGATE_TO_NETAKIRIDO),
+    ListItemData(R.string.netakiridoTitle, ActionType.NAVIGATE_TO_NETAKIRIDO,
+        keywords = listOf(
+            R.string.dementiaKeyword
+        )),
     ListItemData(R.string.icd10, ActionType.NAVIGATE_TO_ICD10),
     ListItemData(R.string.icd10japanese, ActionType.NAVIGATE_TO_ICD10JAPANESE),
     ListItemData(R.string.ikashiRinryokuMasterKensaku, ActionType.NAVIGATE_TO_IKASHINRYOKOIMASTER),
@@ -240,7 +243,9 @@ val itemsList = listOf(
         )),
     ListItemData(R.string.modRdos4Title, ActionType.NAVIGATE_TO_MODRDOS4,
         keywords = listOf(
-            R.string.dyspneaKeyword
+            R.string.dyspneaKeyword,
+            R.string.dyspneaJapaneseSynonymKeyword,
+            R.string.dementiaKeyword
         )),
     ListItemData(R.string.icdO3Title, ActionType.NAVIGATE_TO_ICDO3,
         keywords = listOf(
