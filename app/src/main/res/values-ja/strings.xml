@@ -135,6 +135,8 @@
     <string name="unlikely">否定的</string>
     <string name="likely">疑わしい</string>
     <string name="elfScore">ELFスコア</string>
+    <string name="masldGuideline2026">ELFスコア：MASLD診療ガイドライン2026（改訂第3版）日本消化器病学会・日本肝臓学会</string>
+    <string name="aasldSemaglutide2025">ELFスコア（F4）：Bansal MB, et al. Semaglutide therapy for metabolic dysfunction-associated steatohepatitis: November 2025 updates to AASLD Practice Guidance. Hepatology. 2026;83(5):1326-1340.</string>
     <string name="hyaluronicAcid">ヒアルロン酸</string>
     <string name="fib4score">FIB4スコア</string>
     <string name="apriScore">APRIスコア</string>

@@ -237,9 +237,13 @@
     <string name="elfScore">ELF score</string>
     <string name="fibrosisStage2">Fibrosis Stage2</string>
     <string name="fibrosisStage3">Fibrosis Stage3</string>
-    <string name="f2" translatable="false">F2</string>
-    <string name="f3" translatable="false">F3</string>
+    <string name="f2OrMore" translatable="false">≥F2</string>
+    <string name="f3OrMore" translatable="false">≥F3</string>
     <string name="elfScoreUrl" translatable="false">https://pubmed.ncbi.nlm.nih.gov/37088311/</string>
+    <string name="masldGuideline2026">ELF score: JSGE/JSH Clinical Practice Guidelines for MASLD 2026 (3rd edition)</string>
+    <string name="masldGuideline2026Url" translatable="false">https://www.jsge.or.jp/committees/guideline/guideline/masld.html</string>
+    <string name="aasldSemaglutide2025">ELF score (F4): Bansal MB, et al. Semaglutide therapy for metabolic dysfunction-associated steatohepatitis: November 2025 updates to AASLD Practice Guidance. Hepatology. 2026;83(5):1326-1340.</string>
+    <string name="aasldSemaglutide2025Url" translatable="false">https://pubmed.ncbi.nlm.nih.gov/41201884/</string>
     <string name="hyaluronicAcid">Hyaluroninc Acid</string>
     <string name="ngml" translatable="false">ng/mL</string>
     <string name="timp1" translatable="false">TIMP-1</string>

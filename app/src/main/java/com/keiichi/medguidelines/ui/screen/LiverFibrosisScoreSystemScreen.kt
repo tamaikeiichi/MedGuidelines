@@ -56,6 +56,8 @@ val references = listOf(
     TextAndUrl(R.string.shearWaveElastography, R.string.shearWaveElastographyUrl),
     TextAndUrl(R.string.nafldFibrosisScore, R.string.nafldFibrosisScoreUrl),
     TextAndUrl(R.string.elfScore, R.string.elfScoreUrl),
+    TextAndUrl(R.string.masldGuideline2026, R.string.masldGuideline2026Url),
+    TextAndUrl(R.string.aasldSemaglutide2025, R.string.aasldSemaglutide2025Url),
     TextAndUrl(R.string.m2bpgi, R.string.m2bpgiUrl),
     TextAndUrl(R.string.caIndex, R.string.caIndexUrl),
 )
@@ -287,13 +289,13 @@ fun LiverFibrosisScoreSystemScreen(
                     GraphAndThresholdSixSegments(
                         maxValue = 13F,
                         minValue = 6F,
-                        firstThreshold = 7.7F,
-                        secondThreshold = 9.2F,
-                        thirdThreshold = 10.5F,
-                        fourthThreshold = 11.3F,
-                        firstLabel = stringResource(R.string.f01),
-                        thirdLabel = stringResource(R.string.f23),
-                        fifthLabel = stringResource(R.string.f4),
+                        firstThreshold = 9.2F,
+                        secondThreshold = 9.8F,
+                        thirdThreshold = 11.3F,
+                        firstLabel = "",
+                        secondLabel = stringResource(R.string.f2OrMore),
+                        thirdLabel = stringResource(R.string.f3OrMore),
+                        fourthLabel = stringResource(R.string.f4),
                         score = allScores.elfScore
                     )
                     FlowRow {
