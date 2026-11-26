@@ -1,0 +1,5 @@
+• New: Abbey Pain Scale (original and Japanese APS-J versions) for people with dementia who cannot express pain.
+• New: modRDOS-4 dyspnea screening tool for patients unable to self-report.
+• Added the CHA2DS2-VASc score to the CHADS2 screen.
+• Liver fibrosis: updated M2BPGi and ELF score cutoffs.
+• ICD-O search: both search sections now stay above the keyboard.

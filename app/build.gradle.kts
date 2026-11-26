@@ -11,12 +11,25 @@ plugins {
     alias(libs.plugins.protobuf)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.play.publisher)
 
 //    id("com.google.protobuf") version "0.9.6" // Or latest version
 //    kotlin("plugin.serialization") version "2.2.0-RC2" //"1.9.22" // Use the latest version
 //    id("com.google.devtools.ksp") version "2.3.4"
     //alias(libs.plugins.ksp)
     //id("com.google.dagger.hilt.android")
+}
+
+// Google Play へのアップロード (Gradle Play Publisher)。サービスアカウントの鍵の場所は
+// リポジトリに入れず、~/.gradle/gradle.properties の MEDGUIDELINES_PLAY_CREDENTIALS から読む。
+// ./gradlew :app:publishReleaseBundle で署名付き AAB を作って本番トラックに出す。
+// リリースノートは src/main/play/release-notes/<言語>/default.txt。
+play {
+    val credentials = providers.gradleProperty("MEDGUIDELINES_PLAY_CREDENTIALS").orNull
+    enabled.set(credentials != null)
+    if (credentials != null) serviceAccountCredentials.set(file(credentials))
+    track.set("production")
+    defaultToAppBundles.set(true)
 }
 
 android {
@@ -27,12 +40,26 @@ android {
         applicationId = "com.keiichi.medguidelines"
         minSdk = 29
         targetSdk = 36
-        versionCode = 89
+        versionCode = 90
         versionName = "1.10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // 署名鍵の場所とパスワードはリポジトリに入れず、~/.gradle/gradle.properties から読む。
+    // 無いときは従来どおり debug 鍵で署名する。
+    val releaseStoreFile = providers.gradleProperty("MEDGUIDELINES_STORE_FILE").orNull
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = providers.gradleProperty("MEDGUIDELINES_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("MEDGUIDELINES_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("MEDGUIDELINES_KEY_PASSWORD").get()
+            }
         }
     }
 
@@ -44,7 +71,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseStoreFile != null) "release" else "debug")
         }
     }
     compileOptions {
