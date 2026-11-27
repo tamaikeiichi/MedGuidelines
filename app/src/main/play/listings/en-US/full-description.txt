@@ -1,0 +1,47 @@
+Clinical guidelines, scores and calculators at your fingertips.
+
+【Scores & Assessment】
+Glasgow Coma Scale
+ECOG Performance Status
+qSOFA / SOFA score
+CURB-65 / A-DROP
+CHADS2 / CHA2DS2-VASc / HELT-E2S2
+Modified Aldrete score
+MOAA/S score
+Abbey Pain Scale (original and Japanese APS-J)
+modRDOS-4 (dyspnea screening for patients unable to self-report)
+
+【Hepatology & Gastroenterology】
+Child-Pugh score
+MELD score
+mALBI
+Liver Fibrosis Score System (FIB-4, NAFLD Fibrosis Score, ELF score, M2BPGi, APRI, Shear Wave Elastography)
+Lille model
+AIH scoring system
+Wilson's disease scoring system
+Severity of Acute Pancreatitis
+
+【Cancer TNM classification】
+Lung (9th), Gastric (9th), Nasopharyngeal / Oropharyngeal (with HPV status) / Hypopharyngeal (9th)
+Esophageal, Colorectal, Pancreatic, Hepatocellular carcinoma, Intrahepatic cholangiocarcinoma (8th)
+
+【Nephrology, Metabolism & Rheumatology】
+KDIGO 2024 CKD guideline
+CCr (Cockcroft-Gault) / eGFR (CKD-EPI 2021)
+Blood gas analysis
+Hyponatremia algorithm
+HOMA-IR / HOMA-β
+SLE classification criteria
+Rheumatoid arthritis classification criteria
+Acute tonsillitis/pharyngitis algorithm
+
+【Codes & Tools】
+ICD-10
+ICD-O search (ICD-O-3.2 / ICD-O-4)
+Infusion rate calculator
+Days calculation
+Japanese-Gregorian calendar conversion
+
+No Registration, No Ads, Open Source, Completely Free!
+
+This Application does not provide medical advice. The information is for general reference only and should not be used as a substitute for professional medical judgment.

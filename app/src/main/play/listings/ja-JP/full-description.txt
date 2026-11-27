@@ -1,0 +1,54 @@
+臨床現場で必要なガイドライン・スコア・計算式をすぐに確認できます。
+
+【スコア・評価】
+Glasgow Coma Scale
+ECOG Performance Status
+qSOFA / SOFA
+CURB-65 / A-DROP
+CHADS2 / CHA2DS2-VASc / HELT-E2S2
+Modified Aldreteスコア
+MOAA/Sスコア
+アビー痛みスケール（オリジナル版・日本版 APS-J）
+modRDOS-4 日本語版（自己申告できない患者の呼吸困難評価）
+日常生活自立度
+
+【肝臓・消化器】
+Child-Pugh分類
+MELDスコア
+mALBI
+肝線維化指標（FIB-4, NAFLD Fibrosis Score, ELFスコア, M2BPGi, APRI, Shear Wave Elastography）
+Lille model
+自己免疫性肝炎スコアリング
+ウィルソン病の診断基準
+急性膵炎重症度判定基準
+
+【癌のTNM分類】
+肺癌・胃癌・上咽頭癌・中咽頭癌（HPV別）・下咽頭癌（第9版）
+食道癌・大腸癌・膵癌・肝細胞癌・肝内胆管癌（第8版）
+
+【腎臓・代謝・膠原病など】
+KDIGO 2024 CKDガイドライン
+CCr (Cockcroft-Gault) / eGFR (CKD-EPI 2021)
+動脈血ガス分析
+低ナトリウム血症鑑別診断
+HOMA-IR / HOMA-β
+SLE分類基準
+関節リウマチ分類基準
+急性扁桃炎治療アルゴリズム
+
+【コード検索・医事】
+ICD-10（英語・日本語）
+ICD-O検索（ICD-O-3.2 / ICD-O-4）
+傷病名マスタ
+医科・歯科診療行為マスター検索
+DPC算定
+
+【計算ツール】
+ガンマ計算
+日数計算
+和暦-西暦 換算
+
+登録不要、広告なし、オープンソース、完全に無料。
+
+本アプリは医療上の助言を提供するものではありません。
+本アプリに含まれる情報は一般的な参考情報に過ぎず、専門的な医療判断の代わりとして使用すべきではありません。
