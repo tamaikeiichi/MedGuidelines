@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.keiichi.medguidelines.R
 import com.keiichi.medguidelines.data.CTGradeInflammation
+import com.keiichi.medguidelines.data.LabelAndScore
 import com.keiichi.medguidelines.data.CTGradePoorContrast
 import com.keiichi.medguidelines.data.noYes
 import com.keiichi.medguidelines.ui.component.GraphAndThreshold
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
 import com.keiichi.medguidelines.ui.component.RadioButtonAndExpand
 import com.keiichi.medguidelines.ui.component.ResultBottomAppBar
+import com.keiichi.medguidelines.ui.component.buttonAndScoreWithScoreDisplayed
 import com.keiichi.medguidelines.ui.component.TitleTopAppBar
 import com.keiichi.medguidelines.ui.component.TextAndUrl
 import com.keiichi.medguidelines.ui.component.cardModifier
@@ -73,12 +75,15 @@ fun AcutePancreatitisScreen(navController: NavController) {
                 .padding(innerPadding)
         ) {
 
-            prognosticFactor =0
+            var prognosticFactorTotal = 0
             for (data in acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote) {
-                acutePancreatitisButtonAndScore(data)
-
-                prognosticFactor += data.score
+                prognosticFactorTotal += buttonAndScoreWithScoreDisplayed(
+                    optionsWithScores = acutePancreatitisNoYesScore,
+                    title = data.title,
+                    titleNote = data.titleNote,
+                )
             }
+            prognosticFactor = prognosticFactorTotal
 
             var CTGrade = 0
             for (data in acutePancreatitisCTGradeRadioButtonAndTitleAndNote) {
@@ -125,6 +130,12 @@ fun AcutePancreatitisScreen(navController: NavController) {
 
 data class AcutePancreatitisData(
     val radioOptions: List<Int>, val title: Int, val titleNote: Int, var score: Int = 0
+)
+
+// Each prognostic factor scores 1 point when present.
+private val acutePancreatitisNoYesScore = listOf(
+    LabelAndScore(labelResId = R.string.no, score = 0),
+    LabelAndScore(labelResId = R.string.yes, score = 1),
 )
 
 val acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote = listOf(
