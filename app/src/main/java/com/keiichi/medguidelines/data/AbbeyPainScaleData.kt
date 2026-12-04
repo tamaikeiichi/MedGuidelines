@@ -24,11 +24,6 @@ data class AbbeyVersion(
     @StringRes val severe: Int,
 )
 
-val abbeyVersionOptions = listOf(
-    LabelAndScore(labelResId = R.string.abbeyOriginalVersionLabel, score = 0),
-    LabelAndScore(labelResId = R.string.abbeyJapaneseVersionLabel, score = 1),
-)
-
 private val abbeyOriginalOptions = listOf(
     LabelAndScore(labelResId = R.string.abbeyOriginalAbsent, score = 0),
     LabelAndScore(labelResId = R.string.abbeyOriginalMild, score = 1),

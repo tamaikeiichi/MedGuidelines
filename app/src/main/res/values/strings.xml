@@ -985,10 +985,7 @@
     <string name="abbeyJapaneseTotalScore" translatable="false">スコア</string>
     <string name="abbeyJapaneseNoPain" translatable="false">痛みなし</string>
     <string name="abbeyPainScaleTitle">Abbey Pain Scale</string>
-    <string name="abbeyVersion">Version</string>
     <string name="abbeyPainScaleNote">For measurement of pain in people with dementia who cannot verbalize. While observing the resident, score questions 1 to 6.</string>
-    <string name="abbeyOriginalVersionLabel">Original (Abbey 2004)</string>
-    <string name="abbeyJapaneseVersionLabel">Japanese version (APS-J, Takai 2010)</string>
     <string name="painKeyword">Pain</string>
     <string name="dementiaKeyword">Dementia</string>
     <!-- modRDOS-4: Japanese wording from Hirahara S, et al. 2023, Table 3 -->
