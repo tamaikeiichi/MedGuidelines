@@ -57,3 +57,5 @@
 -dontwarn org.codehaus.stax2.**
 -dontwarn org.dhatim.fastexcel.reader.**
 -dontwarn com.fasterxml.aalto.**
+# LiteRT-LM (MedGemma): JNI から呼ばれるクラスを残す
+-keep class com.google.ai.edge.litertlm.** { *; }

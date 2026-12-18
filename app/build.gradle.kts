@@ -32,6 +32,12 @@ play {
     defaultToAppBundles.set(true)
 }
 
+// LiteRT-LM（MedGemma）のクラスは Java 25 (class file 69) でビルドされていて、
+// Compose のマッピングファイル作成が読めずにリリースビルドが失敗するので作らない。
+composeCompiler {
+    includeComposeMappingFile.set(false)
+}
+
 android {
     namespace = "com.keiichi.medguidelines"
     compileSdk = 36
@@ -167,6 +173,12 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx) // コメントアウトを解除して有効化
     ksp(libs.androidx.room.compiler)
+
+    // MedGemma 2 を端末内で動かす（Child-Pugh の検査結果読み取り試作）
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
+    // 検査結果の写真の文字認識（日本語・英語、端末内でオフライン動作）
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
 //    // ... other dependencies
 

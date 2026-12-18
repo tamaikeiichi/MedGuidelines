@@ -1,0 +1,75 @@
+package com.keiichi.medguidelines.data
+
+/**
+ * OCR で見つけた行を写真から切り出し、番号を付けて縦に並べた画像（ストリップ）を MedGemma に読ませ、
+ * ルールで読んだ値を画像で確かめる。OCR の読み違い（「0.60」が「0. 60」に分かれるなど）に気づける。
+ */
+object StripVerification {
+
+    /**
+     * OCR が項目名を落とした行（数値と単位だけ）。実機の感熱紙で「pO₂ 88.0 mmHg」が「88.0 mmHg」になった。
+     * 日付（「2026.01.15 08:00」）は当てはまらない。
+     */
+    private val unlabeled = Regex("""^\W*\d+(?:\.\d+)?(?:\s+\S+){0,2}\s*$""")
+
+    /**
+     * 切り出す行: 項目に関係しそうな行（D-Bil などの紛らわしい行もわざと入れる）。
+     * ルールが選んだ行は必ず入れ、多すぎるときは関係しそうな行を上から [max] 行まで。
+     */
+    fun candidateRows(
+        rows: List<OcrRow>,
+        chosen: Collection<OcrRow>,
+        specs: List<LabItemSpec>,
+        max: Int = 14,
+    ): List<OcrRow> {
+        val related = rows.filter { row ->
+            val text = LabRowExtractor.normalize(row.text)
+            row in chosen || specs.any { it.looseLabel.containsMatchIn(text) } || unlabeled.matches(text)
+        }
+        if (related.size <= max) return related
+        val keep = chosen.toMutableSet()
+        for (row in related) {
+            if (keep.size >= max) break
+            keep += row
+        }
+        return related.filter { it in keep }
+    }
+
+    fun prompt(stripCount: Int, specs: List<LabItemSpec>): String {
+        val items = specs.distinctBy { it.key }
+        return buildString {
+            appendLine("This image shows $stripCount strips numbered #1 to #$stripCount (the number is on the left). Each strip is one row cut from a lab report (may be Japanese or English).")
+            appendLine("Find these items. Write NA if absent.")
+            items.forEach { appendLine("${it.key} = ${it.description}") }
+            appendLine("Reply with exactly these ${items.size} lines and nothing else, copying the value and unit exactly as printed in the image:")
+            append(items.joinToString("\n") { "${it.key} | #<strip number> | <value> <unit>" })
+        }
+    }
+
+    private val number = Regex("""(?<![\d.])\d+(?:\.\d+)?(?![\d.])""")
+
+    /** MedGemma が答えた数値が、その行の OCR の結果（[FoundValue.label]）に書かれているか */
+    fun printedInRow(value: FoundValue): Boolean =
+        number.findAll(value.label).any { it.value.toDouble() == value.printed }
+
+    /** MedGemma の答えを、ストリップの番号から元の行に結び付け、単位をそろえて値にする。 */
+    fun interpret(modelOutput: String, stripRows: List<OcrRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {
+        val keys = specs.map { it.key }.distinct().joinToString("|") { Regex.escape(it) }
+        val line = Regex(
+            """^\W*($keys)\b\s*\|\s*(?:#|R|STRIP)?\s*(\d+|NA)\s*\|\s*(NA|[0-9]+(?:\.[0-9]+)?)\s*([^\s|]*)""",
+            RegexOption.IGNORE_CASE
+        )
+        val found = linkedMapOf<String, FoundValue>()
+        for (m in modelOutput.lines().mapNotNull { line.find(LabRowExtractor.normalize(it).trim()) }) {
+            val key = m.groupValues[1].uppercase()
+            val row = m.groupValues[2].toIntOrNull()?.let { stripRows.getOrNull(it - 1) } ?: continue
+            val printed = m.groupValues[3].toDoubleOrNull() ?: continue
+            val unit = m.groupValues[4].ifEmpty { null }
+            val spec = specs.first { it.key == key }
+            val value = spec.toStandard(printed, unit)
+            if (value !in spec.plausible) continue
+            found.putIfAbsent(key, FoundValue(value, printed, unit, LabRowExtractor.normalize(row.text), row.box))
+        }
+        return found
+    }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 検査結果の撮影用（MedGemma 試作） -->
+    <cache-path name="photos" path="photos/" />
+</paths>

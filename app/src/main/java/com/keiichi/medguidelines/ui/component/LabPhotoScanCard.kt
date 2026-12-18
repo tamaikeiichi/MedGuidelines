@@ -1,0 +1,255 @@
+package com.keiichi.medguidelines.ui.component
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.keiichi.medguidelines.R
+import com.keiichi.medguidelines.ai.Check
+import com.keiichi.medguidelines.ai.LabReportReader
+import com.keiichi.medguidelines.ai.LabScanResult
+import com.keiichi.medguidelines.ai.MedGemmaLabReader
+import com.keiichi.medguidelines.data.LabItemSpec
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.Locale
+
+/** 画面に出す 1 項目（[key] は [LabItemSpec.key]） */
+data class LabScanItem(val key: String, val name: String, val unit: String)
+
+/** 写真読み取りの状態 */
+private sealed interface ScanState {
+    data object Idle : ScanState
+    data object Running : ScanState
+    /** ルールで読んだ値を表示しながら、MedGemma で確かめている */
+    data class Checking(val result: LabScanResult) : ScanState
+    data class Done(val result: LabScanResult) : ScanState
+    data class Failed(val message: String) : ScanState
+}
+
+/** 項目ごとの枠と文字の色 */
+private val itemColors = listOf(
+    Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFF43A047), Color(0xFFFB8C00),
+    Color(0xFF8E24AA), Color(0xFF00897B), Color(0xFF6D4C41), Color(0xFFD81B60),
+)
+
+/**
+ * β版: 検査結果を撮影し、OCR とルールで値を読み（約 1 秒）、切り出した行の画像を MedGemma 2 で確かめる。
+ * 値を読めたら [onValues] を呼ぶ（MedGemma で補えた値があれば、確認のあとにもう一度呼ぶ）。
+ */
+@Composable
+fun LabPhotoScanCard(
+    specs: List<LabItemSpec>,
+    items: List<LabScanItem>,
+    @StringRes description: Int,
+    onValues: (Map<String, Double>) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+
+    val unreadable = stringResource(R.string.labScanUnreadable)
+    val failed = stringResource(R.string.labScanFailed)
+
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingUri
+        if (!saved || uri == null) return@rememberLauncherForActivityResult
+        state = ScanState.Running
+        scope.launch {
+            try {
+                // 1 段目: OCR とルール（約 1 秒）。すぐに表示して入力欄にも反映する
+                val first = LabReportReader.read(context, uri, specs)
+                if (first.found.isEmpty() && !first.medGemmaAvailable) {
+                    state = ScanState.Failed(unreadable)
+                    return@launch
+                }
+                if (first.found.isNotEmpty()) onValues(first.values)
+                if (!first.medGemmaAvailable) {
+                    state = ScanState.Done(first)
+                    return@launch
+                }
+                // 2 段目: 切り出した行の画像を MedGemma で読んで確かめる
+                state = ScanState.Checking(first)
+                val checked = try {
+                    LabReportReader.verify(context, first, specs)
+                } catch (e: Exception) {
+                    state = ScanState.Done(first)
+                    return@launch
+                }
+                if (checked.fromMedGemma.isNotEmpty()) onValues(checked.values)
+                state = if (checked.found.isEmpty()) ScanState.Failed(unreadable) else ScanState.Done(checked)
+            } catch (e: Exception) {
+                state = ScanState.Failed(String.format(failed, e.message ?: e.toString()))
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    enabled = state != ScanState.Running && state !is ScanState.Checking,
+                    onClick = {
+                        val dir = File(context.cacheDir, "photos").apply { mkdirs() }
+                        val file = File(dir, "lab_${System.currentTimeMillis()}.jpg")
+                        val uri = FileProvider.getUriForFile(
+                            context, "${context.packageName}.fileprovider", file
+                        )
+                        pendingUri = uri
+                        // 撮影している間に MedGemma を読み込む
+                        scope.launch { MedGemmaLabReader.prewarm(context) }
+                        takePicture.launch(uri)
+                    }
+                ) {
+                    Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.labScanButton))
+                }
+                if (state == ScanState.Running) {
+                    Spacer(Modifier.width(12.dp))
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.labScanRunning), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            when (val s = state) {
+                is ScanState.Checking -> ScanResultView(s.result, items, checking = true)
+                is ScanState.Done -> ScanResultView(s.result, items, checking = false)
+                is ScanState.Failed -> Text(
+                    s.message,
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.error
+                )
+                else -> Text(
+                    stringResource(description),
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
+    val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.labScanResultHeader), style = MaterialTheme.typography.titleSmall)
+
+        // 関係する行だけを切り出した画像。値を読んだ行を枠で示す
+        result.strip?.let { strip ->
+            Image(
+                bitmap = strip.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(strip.width.toFloat() / strip.height)
+                    .drawWithContent {
+                        drawContent()
+                        val scale = size.width / strip.width
+                        result.found.forEach { (key, v) ->
+                            drawRect(
+                                color = colorOf[key] ?: Color.Magenta,
+                                topLeft = Offset(v.box.left * scale, v.box.top * scale),
+                                size = Size((v.box.right - v.box.left) * scale, v.box.height * scale),
+                                style = Stroke(width = 4f)
+                            )
+                        }
+                    }
+            )
+        }
+
+        items.forEach { ValueLine(result, it, colorOf[it.key] ?: Color.Unspecified, checking) }
+
+        if (checking) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.labScanChecking), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(
+            stringResource(R.string.labScanCheckNote),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
+}
+
+@Composable
+private fun ValueLine(result: LabScanResult, item: LabScanItem, color: Color, checking: Boolean) {
+    val found = result.found[item.key]
+    val check = result.checks[item.key]
+    Column {
+        Text(
+            buildString {
+                append("${item.name}: ${fmt(found?.value)} ${item.unit}".trimEnd())
+                when {
+                    found == null || checking -> Unit
+                    // MedGemma で補った値も、OCR の結果と照らし合わせて確かめてあるので同じく ✓
+                    item.key in result.fromMedGemma || check == Check.Confirmed -> append("  ✓")
+                }
+            },
+            color = color,
+            fontWeight = FontWeight.Bold
+        )
+        when (check) {
+            is Check.Different -> Text(
+                "  " + stringResource(R.string.labScanDisagree, fmt(check.medGemmaValue)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            Check.NotFound -> Text(
+                "  " + stringResource(R.string.labScanNotConfirmed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            else -> Unit
+        }
+    }
+}
+
+private fun fmt(value: Double?): String =
+    value?.let { String.format(Locale.US, "%.3f", it).trimEnd('0').trimEnd('.') } ?: "—"

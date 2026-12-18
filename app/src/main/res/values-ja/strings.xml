@@ -604,4 +604,15 @@
     <string name="modRdos4Possible">≧4：中等度から重度の呼吸困難の可能性あり</string>
     <string name="modRdos4BelowCutoff">4未満</string>
     <string name="dyspneaKeyword">呼吸困難</string>
+    <string name="labScanButton">検査結果を撮影</string>
+    <string name="labScanRunning">読み取り中…</string>
+    <string name="labScanChecking">MedGemma で確認中…</string>
+    <string name="labScanResultHeader">写真から読み取った値</string>
+    <string name="labScanCheckNote">検査結果と見比べて確認してください。</string>
+    <string name="labScanFailed">読み取りに失敗しました: %s</string>
+    <string name="labScanDisagree">MedGemma は %s と読みました。確認してください。</string>
+    <string name="labScanNotConfirmed">MedGemma ではこの値を確認できませんでした。</string>
+    <string name="labScanDescriptionChildPugh">β版：検査結果（日本語・英語）を撮影すると、端末内で文字を読み取り、T-Bil・Alb・PT を入力します。MedGemma 2 で確認できた値には ✓ が付きます。腹水と脳症はご自身で選んでください。</string>
+    <string name="labScanDescriptionBloodGas">β版：血液ガスの結果（日本語・英語）を撮影すると、端末内で文字を読み取り、pH・PaO2・PaCO2・HCO3・Na・K・Cl・Alb を入力します。MedGemma 2 で確認できた値には ✓ が付きます。</string>
+    <string name="labScanUnreadable">写真から検査値を読み取れませんでした。</string>
 </resources>

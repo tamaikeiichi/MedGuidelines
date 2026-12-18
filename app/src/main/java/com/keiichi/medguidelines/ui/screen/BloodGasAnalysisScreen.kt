@@ -13,7 +13,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.keiichi.medguidelines.data.LabItemSpecs
+import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
+import com.keiichi.medguidelines.ui.component.LabScanItem
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -90,6 +97,32 @@ fun BloodGasAnalysisInput() {
     val albumin = remember { mutableDoubleStateOf(3.9) }
     // すべての入力欄で数字の大きさを揃える
     val inputFontSize = calculateFontSize("")
+    // pH の入力欄は外から値を変えても表示が変わらないので、写真から読んだら作り直す
+    var phFieldVersion by remember { mutableIntStateOf(0) }
+
+    LabPhotoScanCard(
+        specs = LabItemSpecs.BLOOD_GAS,
+        items = listOf(
+            LabScanItem("PH", "pH", ""),
+            LabScanItem("PO2", "PaO2", "mmHg"),
+            LabScanItem("PCO2", "PaCO2", "mmHg"),
+            LabScanItem("HCO3", "HCO3", "mEq/L"),
+            LabScanItem("NA", "Na", "mEq/L"),
+            LabScanItem("K", "K", "mEq/L"),
+            LabScanItem("CL", "Cl", "mEq/L"),
+            LabScanItem("ALB", "Alb", "g/dL"),
+        ),
+        description = R.string.labScanDescriptionBloodGas,
+    ) { values ->
+        values["PH"]?.let { ph.doubleValue = it; phFieldVersion++ }
+        values["PO2"]?.let { paO2.doubleValue = it }
+        values["PCO2"]?.let { paCo2.doubleValue = it }
+        values["HCO3"]?.let { hco3.doubleValue = it }
+        values["NA"]?.let { na.doubleValue = it }
+        values["K"]?.let { k.doubleValue = it }
+        values["CL"]?.let { cl.doubleValue = it }
+        values["ALB"]?.let { albumin.doubleValue = it }
+    }
 
     BloodGasAnalysisCard(
         bloodGasAnalysisContent = {
@@ -99,10 +132,12 @@ fun BloodGasAnalysisInput() {
                         .padding(4.dp),
                     itemVerticalAlignment = Alignment.Bottom
                 ) {
-                    InputValueEachDigitNPNN(
-                        label = R.string.ph, value = ph, unit = R.string.space,
-                        fontSize = inputFontSize
-                    )
+                    key(phFieldVersion) {
+                        InputValueEachDigitNPNN(
+                            label = R.string.ph, value = ph, unit = R.string.space,
+                            fontSize = inputFontSize
+                        )
+                    }
                     InputValue(
                         label = R.string.po2, value = paO2, japaneseUnit = R.string.mmhg,
                         fontSize = inputFontSize
