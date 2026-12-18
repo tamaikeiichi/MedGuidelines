@@ -36,6 +36,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -175,11 +177,20 @@ fun LabPhotoScanCard(
 @Composable
 private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
     val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
+    val okColor = Color(0xFF2E7D32)
+    val warnColor = MaterialTheme.colorScheme.error
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.labScanResultHeader), style = MaterialTheme.typography.titleSmall)
 
-        // 関係する行だけを切り出した画像。値を読んだ行を枠で示す
+        // 関係する行だけを切り出した画像。値を読んだ行を枠で示す。
+        // 左の「#番号」（MedGemma 用）は隠し、MedGemma で確かめた行にはその場所に ✓ を付ける
         result.strip?.let { strip ->
+            val markPaint = remember {
+                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    textAlign = android.graphics.Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                }
+            }
             Image(
                 bitmap = strip.asImageBitmap(),
                 contentDescription = null,
@@ -189,6 +200,8 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
                     .drawWithContent {
                         drawContent()
                         val scale = size.width / strip.width
+                        val numberWidth = LabReportReader.STRIP_NUMBER_WIDTH * scale
+                        drawRect(Color.White, size = Size(numberWidth, size.height))
                         result.found.forEach { (key, v) ->
                             drawRect(
                                 color = colorOf[key] ?: Color.Magenta,
@@ -196,12 +209,39 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
                                 size = Size((v.box.right - v.box.left) * scale, v.box.height * scale),
                                 style = Stroke(width = 4f)
                             )
+                            if (checking) return@forEach
+                            val check = result.checks[key]
+                            val (mark, color) = when {
+                                key in result.fromMedGemma || check == Check.Confirmed -> "✓" to okColor
+                                check is Check.Different -> "!" to warnColor
+                                else -> return@forEach
+                            }
+                            markPaint.color = color.toArgb()
+                            markPaint.textSize = minOf(numberWidth, v.box.height * scale) * 0.55f
+                            val y = (v.box.top + v.box.bottom) / 2 * scale
+                            drawContext.canvas.nativeCanvas.drawText(
+                                mark, numberWidth / 2, y - (markPaint.ascent() + markPaint.descent()) / 2, markPaint
+                            )
                         }
                     }
             )
         }
 
-        items.forEach { ValueLine(result, it, colorOf[it.key] ?: Color.Unspecified, checking) }
+        // MedGemma と食い違ったときだけ文字で知らせる
+        items.forEach { item ->
+            val message = when (val check = result.checks[item.key]) {
+                is Check.Different -> stringResource(R.string.labScanDisagree, fmt(check.medGemmaValue))
+                else -> null
+            }
+            if (message != null && !checking) {
+                Text(
+                    "${item.name}: $message",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorOf[item.key] ?: warnColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         if (checking) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,44 +249,6 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.labScanChecking), style = MaterialTheme.typography.bodySmall)
             }
-        }
-        Text(
-            stringResource(R.string.labScanCheckNote),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error
-        )
-    }
-}
-
-@Composable
-private fun ValueLine(result: LabScanResult, item: LabScanItem, color: Color, checking: Boolean) {
-    val found = result.found[item.key]
-    val check = result.checks[item.key]
-    Column {
-        Text(
-            buildString {
-                append("${item.name}: ${fmt(found?.value)} ${item.unit}".trimEnd())
-                when {
-                    found == null || checking -> Unit
-                    // MedGemma で補った値も、OCR の結果と照らし合わせて確かめてあるので同じく ✓
-                    item.key in result.fromMedGemma || check == Check.Confirmed -> append("  ✓")
-                }
-            },
-            color = color,
-            fontWeight = FontWeight.Bold
-        )
-        when (check) {
-            is Check.Different -> Text(
-                "  " + stringResource(R.string.labScanDisagree, fmt(check.medGemmaValue)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-            Check.NotFound -> Text(
-                "  " + stringResource(R.string.labScanNotConfirmed),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-            else -> Unit
         }
     }
 }

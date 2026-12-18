@@ -78,8 +78,8 @@ object LabRowExtractor {
 
     // 数値の後ろの H / L などの印は飛ばし、知っている単位だけを取る
     private val unitAfter = Regex(
-        // OCR は「mmol/ L」「mmol / L」のように空白を入れることがある
-        """^\s*(?:[HLhl*↑↓]\s*)?((?:mg|g|[uµμ]mol|mmol|meq)\s*/\s*(?:dl|l)\b|mmhg\b|kpa\b|torr\b|%)""",
+        // OCR は「mmol/ L」「mmol / L」のように空白を入れたり、「mmal/L」と読んだりすることがある
+        """^\s*(?:[HLhl*↑↓]\s*)?((?:mg|g|[uµμ]mol|mm[oa0]l|meq)\s*/\s*(?:dl|l)\b|mmhg\b|kpa\b|torr\b|%)""",
         RegexOption.IGNORE_CASE
     )
 

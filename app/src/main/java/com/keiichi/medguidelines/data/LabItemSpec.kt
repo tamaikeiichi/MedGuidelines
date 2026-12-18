@@ -82,7 +82,8 @@ object LabItemSpecs {
      * （実機の RAPIDPoint 500 の印字で「pCO₂」→「pCO,」、「pO₂」→「pO」」、「HCO₃」→「HCO,」）。
      */
     // 記号やかな 1 文字（「,」「」」「ょ」など）に化けることもあるので、英数字と空白以外の 1 文字を許す
-    private const val SUB2 = """(?:2(?!\d)|[^A-Za-z0-9\s])"""
+    // 英語の OCR は「pO₂」を「pOa」と読んだ（a のあとに文字が続かないときだけ）
+    private const val SUB2 = """(?:2(?!\d)|[^A-Za-z0-9\s]|a(?![A-Za-z]))"""
     private const val SUB3 = """(?:3(?!\d)|[^A-Za-z0-9\s])"""
 
     /** mmHg にそろえる（kPa で印刷する機械がある） */
@@ -100,7 +101,7 @@ object LabItemSpecs {
         ),
         LabItemSpec(
             key = "PO2",
-            description = "PaO2 / pO2, partial pressure of oxygen. NOT sO2, NOT A-a gradient, NOT P/F ratio",
+            description = "PaO2 / pO2, partial pressure of OXYGEN (the row name has O2 without C). NOT pCO2, NOT sO2, NOT A-a gradient, NOT P/F ratio",
             // OCR は O を 0 と読むことが多い（実機で「pO2」→「p02」、「PaCO2」→「PaC02」、「HCO3」→「HC03」）
             label = r("""(\bP\s*[aA]?\s*[O0]\s*$SUB2|酸素分圧)"""),
             exclude = r("""(A-a|\(A|A/a|a/A|/\s*F|F\s*I?\s*[O0]2|P/F|ALVEOL|AaD[O0]2|\bs[O0]2|Sa[O0]2)"""),
@@ -111,7 +112,7 @@ object LabItemSpecs {
         ),
         LabItemSpec(
             key = "PCO2",
-            description = "PaCO2 / pCO2, partial pressure of carbon dioxide",
+            description = "PaCO2 / pCO2, partial pressure of CARBON DIOXIDE (the row name has CO2). NOT pO2",
             label = r("""(\bP\s*[aA]?\s*C\s*[O0]\s*$SUB2|二酸化炭素分圧|炭酸ガス分圧)"""),
             exclude = r("""(tC[O0]|ET\s*C[O0]|TOTAL)"""),
             looseLabel = r("""(P\s*a?\s*C\s*[O0]\s*$SUB2|二酸化炭素|炭酸ガス)"""),
@@ -125,7 +126,7 @@ object LabItemSpecs {
             // RAPIDPoint の「HCO₃ act」は H が落ちて「co, act」と読まれたことがある
             label = r("""(HC\s*[O0]\s*$SUB3|重炭酸|\bC[O0]\W{0,2}\s*act\b)"""),
             exclude = r("""(STD|\bst\b|,\s*st|STANDARD|SBC|標準)"""),
-            unitPattern = r("""^(mmol/l|meq/l)"""),
+            unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = 1.0..60.0,
         ),
         LabItemSpec(
@@ -133,7 +134,7 @@ object LabItemSpecs {
             description = "sodium Na+ (ナトリウム)",
             label = r("""(\bc?Na\b|ナトリウム)"""), // 分析装置は「cNa+」と印字することがある
             exclude = r("""(尿|U-?Na|URINE)"""),
-            unitPattern = r("""^(mmol/l|meq/l)"""),
+            unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = 100.0..190.0,
         ),
         LabItemSpec(
@@ -141,7 +142,7 @@ object LabItemSpecs {
             description = "potassium K+ (カリウム)",
             label = r("""(\bc?K\b|カリウム)"""),
             exclude = r("""(尿|U-?K|URINE)"""),
-            unitPattern = r("""^(mmol/l|meq/l)"""),
+            unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = 1.0..10.0,
         ),
         LabItemSpec(
@@ -149,7 +150,7 @@ object LabItemSpecs {
             description = "chloride Cl- (クロール)",
             label = r("""(\bc?C[lI1|]\b|クロール|塩素)"""),
             exclude = r("""(尿|U-?Cl|URINE)"""),
-            unitPattern = r("""^(mmol/l|meq/l)"""),
+            unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = 60.0..150.0,
         ),
         // OCR が「Cl」の l を落として「C 104 mmol/L」と読むことがある。単位が書いてある行だけ
@@ -158,7 +159,7 @@ object LabItemSpecs {
             description = "chloride Cl-",
             label = r("""^\W*c?C\b"""),
             looseLabel = r("""^\W*c?C\b"""),
-            unitPattern = r("""^(mmol/l|meq/l)"""),
+            unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             requireUnit = true,
             plausible = 60.0..150.0,
         ),

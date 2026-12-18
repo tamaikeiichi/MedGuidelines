@@ -124,6 +124,12 @@ class BloodGasLabExtractionTest {
     }
 
     @Test
+    fun latinOcrReadsSubscriptTwoAsA() {
+        assertEquals(88.0, extract("pOa 88.0 mmHg")["PO2"]!!.value, 1e-9)
+        assertNull(extract("pOa 88.0 mmHg", "pCOat 41.5 mmHg")["PCO2"])
+    }
+
+    @Test
     fun loneCWithoutUnitIsNotChloride() {
         assertNull(extract("C 104")["CL"])
     }

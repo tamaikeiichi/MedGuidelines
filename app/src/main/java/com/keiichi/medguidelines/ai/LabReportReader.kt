@@ -69,8 +69,11 @@ object LabReportReader {
     // 感熱紙の小さな字のため、写真はあまり縮小せずに OCR にかける
     private const val OCR_MAX_SIDE = 4096
     private const val STRIP_ROW_HEIGHT = 56
-    private const val STRIP_NUMBER_WIDTH = 72
+    /** ストリップ画像の左の「#番号」の幅。番号は MedGemma に行を示すためのもので、画面では ✓ に置き換える */
+    const val STRIP_NUMBER_WIDTH = 72
     private const val STRIP_GAP = 8
+
+    private val startsWithNumber = Regex("""^\W*\d""")
 
     private val japaneseRecognizer by lazy {
         TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
@@ -110,7 +113,16 @@ object LabReportReader {
             }
             Log.d(TAG, "ocr ${SystemClock.elapsedRealtime() - start}ms, ${rows.size} rows")
 
-            val allRows = (rows + extraRows).sortedBy { it.box.top }
+            // 主の OCR が項目名を落とした行（数字で始まる行）は、もう一方の OCR が同じ行を項目名つきで読めていればそちらを使う。
+            // 項目名が分かれば、関係のない行（tHb など）を切り出さずに済む
+            val labeled = rows.map { row ->
+                if (!startsWithNumber.containsMatchIn(row.text)) return@map row
+                others.flatMap { it.first }.firstOrNull { other ->
+                    !startsWithNumber.containsMatchIn(other.text) &&
+                        minOf(row.box.bottom, other.box.bottom) - maxOf(row.box.top, other.box.top) > row.box.height / 2
+                } ?: row
+            }
+            val allRows = (labeled + extraRows).distinct().sortedBy { it.box.top }
             val chosenRows = byRules.values.mapNotNull { v -> allRows.firstOrNull { it.box == v.box } }
             val stripRows = StripVerification.candidateRows(allRows, chosenRows, specs)
             val (strip, rects) = buildStrip(bitmap, stripRows, page = allRows.map { it.box }.reduceOrNull(Box::union))
@@ -146,12 +158,17 @@ object LabReportReader {
                     filled[key] = mg.copy(box = stripRectOf(first.stripRows, first.stripRects, mg.box) ?: mg.box)
                 rule == null -> Unit
                 mg == null -> checks[key] = Check.NotFound
-                abs(rule.value - mg.value) <= 1e-6 * maxOf(1.0, abs(rule.value)) -> checks[key] = Check.Confirmed
+                // 行の番号は MedGemma がよく取り違える（実機で pO2 と pCO2）ので、値で照らし合わせる
+                same(rule.value, mg.value) -> checks[key] = Check.Confirmed
+                // 別の項目の値を答えたときは取り違えなので、警告は出さず ✓ も付けない
+                first.found.any { (other, v) -> other != key && same(v.value, mg.value) } -> checks[key] = Check.NotFound
                 else -> checks[key] = Check.Different(mg.value)
             }
         }
         return first.copy(found = first.found + filled, checks = checks, fromMedGemma = filled.keys)
     }
+
+    private fun same(a: Double, b: Double) = abs(a - b) <= 1e-6 * maxOf(1.0, abs(a))
 
     // --- ストリップ画像 ---
 
