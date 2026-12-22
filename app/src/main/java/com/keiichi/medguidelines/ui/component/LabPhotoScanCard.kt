@@ -7,6 +7,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,7 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,6 +79,7 @@ private val itemColors = listOf(
  * β版: 検査結果を撮影し、OCR とルールで値を読み（約 1 秒）、切り出した行の画像を MedGemma 2 で確かめる。
  * 値を読めたら [onValues] を呼ぶ（MedGemma で補えた値があれば、確認のあとにもう一度呼ぶ）。
  */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LabPhotoScanCard(
     specs: List<LabItemSpec>,
@@ -87,6 +91,7 @@ fun LabPhotoScanCard(
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    val medGemma = rememberMedGemmaInstall()
 
     val unreadable = stringResource(R.string.labScanUnreadable)
     val failed = stringResource(R.string.labScanFailed)
@@ -130,7 +135,11 @@ fun LabPhotoScanCard(
             .padding(8.dp)
     ) {
         Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Button(
                     enabled = state != ScanState.Running && state !is ScanState.Checking,
                     onClick = {
@@ -150,12 +159,16 @@ fun LabPhotoScanCard(
                     Text(stringResource(R.string.labScanButton))
                 }
                 if (state == ScanState.Running) {
-                    Spacer(Modifier.width(12.dp))
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.labScanRunning), style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LoadingIndicator(Modifier.size(32.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.labScanRunning), style = MaterialTheme.typography.bodySmall)
+                    }
+                } else if (state !is ScanState.Checking) {
+                    MedGemmaInstallButton(medGemma.state, onInstall = medGemma.install, onDelete = medGemma.delete)
                 }
             }
+            MedGemmaDownloadProgress(medGemma.state, onCancel = medGemma.cancel)
             when (val s = state) {
                 is ScanState.Checking -> ScanResultView(s.result, items, checking = true)
                 is ScanState.Done -> ScanResultView(s.result, items, checking = false)
@@ -174,6 +187,7 @@ fun LabPhotoScanCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
     val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
@@ -245,7 +259,7 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
 
         if (checking) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                LoadingIndicator(Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.labScanChecking), style = MaterialTheme.typography.bodySmall)
             }

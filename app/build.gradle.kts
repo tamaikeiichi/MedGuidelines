@@ -138,6 +138,8 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
 
     testImplementation(libs.junit)
+    // MedGemma の代わりに答え合わせに使えるかの比較用（アプリ本体には入れない）
+    androidTestImplementation("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

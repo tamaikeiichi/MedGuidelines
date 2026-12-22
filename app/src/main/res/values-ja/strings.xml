@@ -613,4 +613,25 @@
     <string name="labScanDescriptionChildPugh">β版：検査結果（日本語・英語）を撮影すると、端末内で文字を読み取り、T-Bil・Alb・PT を入力します。MedGemma 2 で確認できた値には ✓ が付きます。腹水と脳症はご自身で選んでください。</string>
     <string name="labScanDescriptionBloodGas">β版：血液ガスの結果（日本語・英語）を撮影すると、端末内で文字を読み取り、pH・PaO2・PaCO2・HCO3・Na・K・Cl・Alb を入力します。MedGemma 2 で確認できた値には ✓ が付きます。</string>
     <string name="labScanUnreadable">写真から検査値を読み取れませんでした。</string>
+    <string name="medGemmaInstall">MedGemma 2 をインストールして精度を向上させる</string>
+    <string name="medGemmaResume">MedGemma 2 のダウンロードを再開</string>
+    <string name="medGemmaRetry">MedGemma 2 のダウンロードをやり直す</string>
+    <string name="medGemmaDelete">MedGemma 2 を削除</string>
+    <string name="medGemmaInstallTitle">MedGemma 2 のインストール</string>
+    <string name="medGemmaInstallBody">MedGemma 2 は、Google の医療用 AI モデルで、この端末の中で動きます。写真から読み取った値を確認します。ダウンロードは約 %1$s あるので、Wi-Fi をおすすめします。写真をどこかに送ることはありません。\n\nダウンロードすると、Health AI Developer Foundations の利用規約と禁止されている使い方（英語）に同意したことになります。MedGemma 2 は診断のためのものではありません。値は必ずご自身で確認してください。</string>
+    <string name="medGemmaInstallNoSpace">空き容量が足りません。あと約 %s 空けてください。</string>
+    <string name="medGemmaTermsLink">利用規約</string>
+    <string name="medGemmaProhibitedUseLink">禁止されている使い方</string>
+    <string name="medGemmaAgreeAndDownload">同意してダウンロード</string>
+    <string name="medGemmaCancel">キャンセル</string>
+    <string name="medGemmaDownloading">MedGemma 2 をダウンロード中… %1$s / %2$s</string>
+    <string name="medGemmaDownloadWaiting">通信できるのを待っています…</string>
+    <string name="medGemmaDownloadVerifying">ダウンロードしたファイルを確認中…</string>
+    <string name="medGemmaFailedSpace">空き容量が足りないため、ダウンロードを止めました。</string>
+    <string name="medGemmaFailedCorrupt">ダウンロードしたファイルが壊れていたので消しました。もう一度お試しください。</string>
+    <string name="medGemmaFailedNetwork">通信の問題でダウンロードが止まりました。続きから再開できます。</string>
+    <string name="medGemmaDeleteBody">MedGemma 2（%s）を削除しますか？ 読み取り精度が下がります。</string>
+    <string name="medGemmaDeleteConfirm">削除</string>
+    <string name="medGemmaDownloadChannel">MedGemma 2 のダウンロード</string>
+    <string name="medGemmaDownloadNotificationTitle">MedGemma 2 をダウンロード中</string>
 </resources>

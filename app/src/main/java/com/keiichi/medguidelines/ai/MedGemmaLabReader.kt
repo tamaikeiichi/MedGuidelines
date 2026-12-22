@@ -21,7 +21,8 @@ import java.io.File
 /**
  * MedGemma 2 E4B (LiteRT-LM) を端末内で動かし、検査結果から切り出した行の画像を読む。
  *
- * モデルはアプリに同梱しない。試作では adb で次のどちらかに置く:
+ * モデルはアプリに同梱しない。希望した人だけが [MedGemmaModelDownload] で files/models/ に入れる。
+ * 開発中は adb で次のどちらかに置いてもよい:
  *   アプリ内部:  files/models/<任意の名前>.litertlm（run-as で書き込む）
  *   外部:        /sdcard/Android/data/com.keiichi.medguidelines/files/models/
  */
@@ -56,8 +57,15 @@ object MedGemmaLabReader {
 
     fun modelDir(context: Context): File = File(context.getExternalFilesDir(null), "models")
 
-    private fun modelDirs(context: Context): List<File> =
+    fun modelDirs(context: Context): List<File> =
         listOf(File(context.filesDir, "models"), modelDir(context))
+
+    /** モデルを消す前に呼ぶ。読み取り中なら終わるまで待つ。 */
+    suspend fun release() = mutex.withLock {
+        engine?.close()
+        engine = null
+        configIndex = 0
+    }
 
     fun findModel(context: Context): File? = modelDirs(context).firstNotNullOfOrNull { dir ->
         dir.listFiles { f -> f.extension == "litertlm" && f.canRead() }?.maxByOrNull { it.length() }

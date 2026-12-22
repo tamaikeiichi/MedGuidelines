@@ -1027,4 +1027,25 @@
     <string name="labScanDescriptionChildPugh">Beta: take a photo of a lab report (Japanese or English). The text is recognized on this device and T-Bil, Alb and PT are filled in. A ✓ appears when MedGemma 2 has double-checked a value. Choose ascites and encephalopathy yourself.</string>
     <string name="labScanDescriptionBloodGas">Beta: take a photo of a blood gas report (Japanese or English). The text is recognized on this device and pH, PaO2, PaCO2, HCO3, Na, K, Cl and Alb are filled in. A ✓ appears when MedGemma 2 has double-checked a value.</string>
     <string name="labScanUnreadable">Could not read the lab values from the photo.</string>
+    <string name="medGemmaInstall">Install MedGemma 2 for better accuracy</string>
+    <string name="medGemmaResume">Resume MedGemma 2 download</string>
+    <string name="medGemmaRetry">Retry MedGemma 2 download</string>
+    <string name="medGemmaDelete">Delete MedGemma 2</string>
+    <string name="medGemmaInstallTitle">Install MedGemma 2</string>
+    <string name="medGemmaInstallBody">MedGemma 2 is a medical AI model by Google that runs on this device. It double-checks the values read from the photo. The download is about %1$s, so Wi-Fi is recommended. Photos are never sent anywhere.\n\nBy downloading, you agree to the Health AI Developer Foundations Terms of Use and its Prohibited Use Policy. MedGemma 2 is not for diagnosis; always check the values yourself.</string>
+    <string name="medGemmaInstallNoSpace">Not enough free space. Free up about %s more.</string>
+    <string name="medGemmaTermsLink">Terms of Use</string>
+    <string name="medGemmaProhibitedUseLink">Prohibited Use Policy</string>
+    <string name="medGemmaAgreeAndDownload">Agree and download</string>
+    <string name="medGemmaCancel">Cancel</string>
+    <string name="medGemmaDownloading">Downloading MedGemma 2… %1$s / %2$s</string>
+    <string name="medGemmaDownloadWaiting">Waiting for a network connection…</string>
+    <string name="medGemmaDownloadVerifying">Checking the downloaded file…</string>
+    <string name="medGemmaFailedSpace">Download stopped: not enough free space.</string>
+    <string name="medGemmaFailedCorrupt">The downloaded file was damaged and has been removed. Please try again.</string>
+    <string name="medGemmaFailedNetwork">Download stopped because of a network problem. You can resume it.</string>
+    <string name="medGemmaDeleteBody">Delete MedGemma 2 (%s)? Reading accuracy will be lower.</string>
+    <string name="medGemmaDeleteConfirm">Delete</string>
+    <string name="medGemmaDownloadChannel">MedGemma 2 download</string>
+    <string name="medGemmaDownloadNotificationTitle">Downloading MedGemma 2</string>
 </resources>
