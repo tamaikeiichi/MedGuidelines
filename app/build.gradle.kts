@@ -40,7 +40,10 @@ composeCompiler {
 
 android {
     namespace = "com.keiichi.medguidelines"
-    compileSdk = 36
+    // Material 3 Expressive (material3 1.5) が 37.1 以上を求める。targetSdk は変えない
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.keiichi.medguidelines"
