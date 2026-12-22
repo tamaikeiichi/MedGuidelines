@@ -36,6 +36,8 @@ data class FoundValue(
     val label: String,
     /** 写真の上での行の位置 */
     val box: Box,
+    /** 同じ行に印刷されていた基準範囲の上限（LDH の「基準値上限 × 2」に使う）。単位は印刷のまま */
+    val upperLimit: Double? = null,
 )
 
 /**
@@ -73,6 +75,11 @@ object LabRowExtractor {
 
     private val number = Regex("""(?<![\d.])(\d+(?:\.\d+)?)(?![\d.])""")
     private val rangeAfter = Regex("""^\s*[-~〜]\s*\d""")
+    // 負の値がありうる項目では「-5.0 -2~2」の「 -2」を範囲とみなさない（空白のあとに付いた「-」は符号）
+    private val rangeAfterSigned = Regex("""^(?:\s*[~〜]|-|\s+-\s)\s*[-+]?\d""")
+    private val minusBefore = Regex("""[-−–]\s*$""")
+    /** 基準範囲（「124-222」「-2.0~+2.0」） */
+    private val range = Regex("""(?<![\d.])([-−–+]?\d+(?:\.\d+)?)\s*[-~〜]\s*\+?(\d+(?:\.\d+)?)(?![\d.])""")
     // 「-」の前に数字があるときだけ範囲とみなす（「Cl- 101」の「-」はイオンの記号）
     private val rangeBefore = Regex("""\d\s*[-~〜]\s*$""")
 
@@ -97,31 +104,48 @@ object LabRowExtractor {
         return found
     }
 
-    private fun findIn(text: String, spec: LabItemSpec): FoundValue? {
+    private fun findIn(row: String, spec: LabItemSpec): FoundValue? {
+        // 読み飛ばす部分は同じ長さの空白にして、位置をずらさない
+        val skipped = spec.skip?.find(row)?.value?.replace(" ", "")
+        val text = spec.skip?.replace(row) { " ".repeat(it.value.length) } ?: row
         for (m in spec.label.findAll(text)) {
             // 除外語は「前の数値の後ろから次の数値の手前まで」（＝この項目のラベル部分）で探す
             val segmentStart = number.findAll(text).lastOrNull { it.range.last < m.range.first }?.range?.last?.plus(1) ?: 0
             val segmentEnd = number.find(text, m.range.last + 1)?.range?.first ?: text.length
             if (spec.exclude?.containsMatchIn(text.substring(segmentStart, segmentEnd)) == true) continue
-            val (printed, unit) = firstValue(text, m.range.last + 1) ?: continue
+            val (printed, unitAfterValue, end) = firstValue(text, m.range.last + 1, spec.signed) ?: continue
+            val unit = unitAfterValue ?: skipped
             if (spec.requireUnit && unit == null) continue
             if (spec.unitPattern != null && unit != null && !spec.unitPattern.containsMatchIn(unit)) continue
             val value = spec.toStandard(printed, unit)
             if (value !in spec.plausible) continue
-            return FoundValue(value, printed, unit, text.substring(segmentStart, segmentEnd).trim(), Box(0f, 0f, 0f, 0f))
+            return FoundValue(
+                value, printed, unit, text.substring(segmentStart, segmentEnd).trim(), Box(0f, 0f, 0f, 0f),
+                upperLimit = upperLimitIn(text.substring(end)),
+            )
         }
         return null
     }
 
-    /** [from] より右で最初の、基準値の範囲（「0.4-1.5」）ではない数値と、その直後の単位 */
-    private fun firstValue(text: String, from: Int): Pair<Double, String?>? {
+    /** [from] より右で最初の、基準値の範囲（「0.4-1.5」）ではない数値と、その直後の単位と、読み終えた位置 */
+    private fun firstValue(text: String, from: Int, signed: Boolean): Triple<Double, String?, Int>? {
+        val rangeAfter = if (signed) rangeAfterSigned else rangeAfter
         for (m in number.findAll(text, from)) {
             if (rangeAfter.containsMatchIn(text.substring(m.range.last + 1))) continue
             if (rangeBefore.containsMatchIn(text.substring(0, m.range.first))) continue
+            val negative = signed && minusBefore.containsMatchIn(text.substring(from, m.range.first))
             val unit = unitAfter.find(text.substring(m.range.last + 1))?.groupValues?.get(1)?.replace(" ", "")
-            return m.value.toDouble() to unit
+            val value = m.value.toDouble()
+            return Triple(if (negative) -value else value, unit, m.range.last + 1)
         }
         return null
+    }
+
+    /** 値の右に書かれた基準範囲の上限 */
+    private fun upperLimitIn(rest: String): Double? = range.findAll(rest).firstNotNullOfOrNull { m ->
+        val lower = m.groupValues[1].replace(Regex("[−–]"), "-").toDoubleOrNull() ?: return@firstNotNullOfOrNull null
+        val upper = m.groupValues[2].toDouble()
+        upper.takeIf { it > lower }
     }
 
     // OCR が小数点の前後で語を切ることがある（実物の写真で「0.60」→「0. 60」）

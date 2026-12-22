@@ -26,6 +26,15 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.keiichi.medguidelines.R
+import com.keiichi.medguidelines.data.AcutePancreatitisLabExtraction
+import com.keiichi.medguidelines.data.FoundValue
+import com.keiichi.medguidelines.data.LabItemSpecs
+import com.keiichi.medguidelines.data.PancreatitisLabFactor
+import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
+import com.keiichi.medguidelines.ui.component.LabScanItem
+import com.keiichi.medguidelines.ui.component.RadioButtonAndExpandWithScoreDisplayed
+import androidx.compose.material3.TextButton
+import java.util.Locale
 import com.keiichi.medguidelines.data.CTGradeInflammation
 import com.keiichi.medguidelines.data.LabelAndScore
 import com.keiichi.medguidelines.data.CTGradePoorContrast
@@ -34,7 +43,6 @@ import com.keiichi.medguidelines.ui.component.GraphAndThreshold
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
 import com.keiichi.medguidelines.ui.component.RadioButtonAndExpand
 import com.keiichi.medguidelines.ui.component.ResultBottomAppBar
-import com.keiichi.medguidelines.ui.component.buttonAndScoreWithScoreDisplayed
 import com.keiichi.medguidelines.ui.component.TitleTopAppBar
 import com.keiichi.medguidelines.ui.component.TextAndUrl
 import com.keiichi.medguidelines.ui.component.cardModifier
@@ -44,6 +52,12 @@ fun AcutePancreatitisScreen(navController: NavController) {
     var gradeByScore by remember { mutableStateOf("") }
     var cTGradeNumeric by remember { mutableIntStateOf(0) }
     var prognosticFactor by remember { mutableIntStateOf(0) }
+    // 予後因子の選択（0 = なし、1 = あり）。写真の読み取りで決め直せるよう、ここで持つ
+    var selected by rememberSaveable {
+        mutableStateOf(List(acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote.size) { 0 })
+    }
+    // 今までに写真から読んだ値（何枚かに分けて読める）
+    var readValues by remember { mutableStateOf<Map<String, FoundValue>>(emptyMap()) }
 
     MedGuidelinesScaffold(
         topBar = {
@@ -75,15 +89,59 @@ fun AcutePancreatitisScreen(navController: NavController) {
                 .padding(innerPadding)
         ) {
 
-            var prognosticFactorTotal = 0
-            for (data in acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote) {
-                prognosticFactorTotal += buttonAndScoreWithScoreDisplayed(
-                    optionsWithScores = acutePancreatitisNoYesScore,
+            LabPhotoScanCard(
+                specs = LabItemSpecs.ACUTE_PANCREATITIS,
+                items = listOf(
+                    LabScanItem("BE", "BE", "mmol/L"),
+                    LabScanItem("PO2", "PaO2", "mmHg"),
+                    LabScanItem("BUN", "BUN", "mg/dL"),
+                    LabScanItem("CRE", "Cr", "mg/dL"),
+                    LabScanItem("LDH", "LDH", "U/L"),
+                    LabScanItem("PLT", "Plt", "×10⁴/µL"),
+                    LabScanItem("CA", "Ca", "mg/dL"),
+                    LabScanItem("CRP", "CRP", "mg/dL"),
+                ),
+                description = R.string.labScanDescriptionPancreatitis,
+            ) { found ->
+                // 生化学と血液ガスは別の用紙のことが多い。前に読んだ値は残し、新しく読めた項目の因子だけ決め直す
+                readValues = AcutePancreatitisLabExtraction.merge(readValues, found)
+                val updated = AcutePancreatitisLabExtraction.update(readValues, found.keys)
+                selected = selected.mapIndexed { i, current ->
+                    val factor = PancreatitisLabFactor.entries.getOrNull(i)
+                    updated[factor]?.let { if (it) 1 else 0 } ?: current
+                }
+            }
+            if (readValues.isNotEmpty()) {
+                TextButton(
+                    onClick = { readValues = emptyMap() },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) { Text(stringResource(R.string.labScanClearValues)) }
+            }
+
+            acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote.forEachIndexed { i, data ->
+                val factor = PancreatitisLabFactor.entries.getOrNull(i)
+                val readText = factor?.let { pancreatitisReadText(it, readValues) }
+                RadioButtonAndExpandWithScoreDisplayed(
+                    options = acutePancreatitisNoYesScore,
+                    selectedOption = acutePancreatitisNoYesScore[selected[i]],
+                    onOptionSelected = { option ->
+                        selected = selected.toMutableList().also { it[i] = acutePancreatitisNoYesScore.indexOf(option) }
+                    },
                     title = data.title,
                     titleNote = data.titleNote,
+                    cardColor = MaterialTheme.colorScheme.onSecondary,
+                    optionsTrailing = readText?.let { text ->
+                        {
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
                 )
             }
-            prognosticFactor = prognosticFactorTotal
+            prognosticFactor = selected.sum()
 
             var CTGrade = 0
             for (data in acutePancreatitisCTGradeRadioButtonAndTitleAndNote) {
@@ -184,6 +242,31 @@ fun acutePancreatitisButtonAndScore(
     data.score = radioOptions.indexOf(selectedOption).coerceAtLeast(0)
     return data
 }
+
+/** 予後因子の選択肢の右に出す、写真から読んだ値。読んでいなければ null */
+@Composable
+private fun pancreatitisReadText(factor: PancreatitisLabFactor, values: Map<String, FoundValue>): String? {
+    fun n(key: String) = values[key]?.value?.let { formatLabValue(it) }
+    return when (factor) {
+        PancreatitisLabFactor.BASE_EXCESS -> n("BE")?.let { "BE $it" }
+        PancreatitisLabFactor.PAO2 -> n("PO2")?.let { "PaO₂ $it" }
+        PancreatitisLabFactor.BUN_CR -> listOfNotNull(n("BUN")?.let { "BUN $it" }, n("CRE")?.let { "Cr $it" })
+            .takeIf { it.isNotEmpty() }?.joinToString(" / ")
+        PancreatitisLabFactor.LDH -> n("LDH")?.let { ldh ->
+            val upper = formatLabValue(AcutePancreatitisLabExtraction.ldhUpperLimit(values))
+            val limit = if (values["LDH"]?.upperLimit != null) stringResource(R.string.labScanUpperLimit, upper)
+            else stringResource(R.string.labScanUpperLimitDefault, upper)
+            "LDH $ldh ($limit)"
+        }
+        PancreatitisLabFactor.PLATELET -> n("PLT")?.let { "Plt $it ×10⁴/µL" }
+        PancreatitisLabFactor.CALCIUM -> n("CA")?.let { "Ca $it" }
+        PancreatitisLabFactor.CRP -> n("CRP")?.let { "CRP $it" }
+    }
+}
+
+/** 「-5.20」→「-5.2」、「520.0」→「520」 */
+private fun formatLabValue(v: Double): String =
+    String.format(Locale.US, "%.2f", v).trimEnd('0').trimEnd('.').replace("-", "−")
 
 @Preview
 @Composable

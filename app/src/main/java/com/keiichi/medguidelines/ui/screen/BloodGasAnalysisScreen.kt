@@ -113,7 +113,8 @@ fun BloodGasAnalysisInput() {
             LabScanItem("ALB", "Alb", "g/dL"),
         ),
         description = R.string.labScanDescriptionBloodGas,
-    ) { values ->
+    ) { found ->
+        val values = found.mapValues { it.value.value }
         values["PH"]?.let { ph.doubleValue = it; phFieldVersion++ }
         values["PO2"]?.let { paO2.doubleValue = it }
         values["PCO2"]?.let { paCo2.doubleValue = it }

@@ -50,20 +50,20 @@ object StripVerification {
 
     /** MedGemma が答えた数値が、その行の OCR の結果（[FoundValue.label]）に書かれているか */
     fun printedInRow(value: FoundValue): Boolean =
-        number.findAll(value.label).any { it.value.toDouble() == value.printed }
+        number.findAll(value.label).any { it.value.toDouble() == kotlin.math.abs(value.printed) }
 
     /** MedGemma の答えを、ストリップの番号から元の行に結び付け、単位をそろえて値にする。 */
     fun interpret(modelOutput: String, stripRows: List<OcrRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {
         val keys = specs.map { it.key }.distinct().joinToString("|") { Regex.escape(it) }
         val line = Regex(
-            """^\W*($keys)\b\s*\|\s*(?:#|R|STRIP)?\s*(\d+|NA)\s*\|\s*(NA|[0-9]+(?:\.[0-9]+)?)\s*([^\s|]*)""",
+            """^\W*($keys)\b\s*\|\s*(?:#|R|STRIP)?\s*(\d+|NA)\s*\|\s*(NA|[-−–+]?\s*[0-9]+(?:\.[0-9]+)?)\s*([^\s|]*)""",
             RegexOption.IGNORE_CASE
         )
         val found = linkedMapOf<String, FoundValue>()
         for (m in modelOutput.lines().mapNotNull { line.find(LabRowExtractor.normalize(it).trim()) }) {
             val key = m.groupValues[1].uppercase()
             val row = m.groupValues[2].toIntOrNull()?.let { stripRows.getOrNull(it - 1) } ?: continue
-            val printed = m.groupValues[3].toDoubleOrNull() ?: continue
+            val printed = m.groupValues[3].replace(Regex("""[−–]"""), "-").replace(" ", "").toDoubleOrNull() ?: continue
             val unit = m.groupValues[4].ifEmpty { null }
             val spec = specs.first { it.key == key }
             val value = spec.toStandard(printed, unit)

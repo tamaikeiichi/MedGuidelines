@@ -1027,6 +1027,10 @@
     <string name="labScanDescriptionChildPugh">Beta: take a photo of a lab report (Japanese or English). The text is recognized on this device and T-Bil, Alb and PT are filled in. A ✓ appears when MedGemma 2 has double-checked a value. Choose ascites and encephalopathy yourself.</string>
     <string name="labScanDescriptionBloodGas">Beta: take a photo of a blood gas report (Japanese or English). The text is recognized on this device and pH, PaO2, PaCO2, HCO3, Na, K, Cl and Alb are filled in. A ✓ appears when MedGemma 2 has double-checked a value.</string>
     <string name="labScanUnreadable">Could not read the lab values from the photo.</string>
+    <string name="labScanDescriptionPancreatitis">Beta: take a photo of a lab report (Japanese or English). BE, PaO2, BUN, Cr, LDH, platelets, Ca and CRP are read on this device, and the matching prognostic factors are selected. If the results are on separate sheets (for example chemistry and blood gas), photograph them one at a time: new values are added to the ones already read. Choose shock, respiratory failure, oliguria, SIRS and age yourself.</string>
+    <string name="labScanClearValues">Clear the values read</string>
+    <string name="labScanUpperLimit">ULN %s</string>
+    <string name="labScanUpperLimitDefault">ULN %s, JCCLS default</string>
     <string name="medGemmaInstall">Install MedGemma 2 for better accuracy</string>
     <string name="medGemmaResume">Resume MedGemma 2 download</string>
     <string name="medGemmaRetry">Retry MedGemma 2 download</string>

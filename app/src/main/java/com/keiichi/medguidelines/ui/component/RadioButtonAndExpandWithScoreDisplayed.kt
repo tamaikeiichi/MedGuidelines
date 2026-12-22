@@ -62,7 +62,9 @@ fun RadioButtonAndExpandWithScoreDisplayed(
     appendixLabel: @Composable (() -> Unit)? = null,
     isNumberDisplayed: Boolean = true,
     onTitleClick: (() -> Unit)? = null,
-    expandedContent: @Composable (() -> Unit)? = null
+    expandedContent: @Composable (() -> Unit)? = null,
+    /** 選択肢の右に並べるもの（写真から読み取った値など） */
+    optionsTrailing: @Composable (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showDescription by remember { mutableStateOf<Int?>(null) }
@@ -261,6 +263,13 @@ fun RadioButtonAndExpandWithScoreDisplayed(
                             }
 //                        }
                     }
+                }
+                if (optionsTrailing != null) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterVertically)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                    ) { optionsTrailing() }
                 }
             }
             appendixLabel?.invoke()

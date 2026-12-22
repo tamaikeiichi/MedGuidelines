@@ -82,7 +82,8 @@ fun ChildPughScreen(navController: NavController) {
                     LabScanItem("PTP", "PT", "%"),
                 ),
                 description = R.string.labScanDescriptionChildPugh,
-            ) { values ->
+            ) { found ->
+                val values = found.mapValues { it.value.value }
                 val grades = ChildPughLabExtraction.grade(values)
                 grades.bilirubin?.let { bilirubin = it }
                 grades.albumin?.let { albumin = it }
