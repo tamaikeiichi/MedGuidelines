@@ -51,6 +51,7 @@ import com.keiichi.medguidelines.ai.Check
 import com.keiichi.medguidelines.ai.LabReportReader
 import com.keiichi.medguidelines.ai.LabScanResult
 import com.keiichi.medguidelines.ai.MedGemmaLabReader
+import com.keiichi.medguidelines.data.FoundValue
 import com.keiichi.medguidelines.data.LabItemSpec
 import kotlinx.coroutines.launch
 import java.io.File
@@ -77,7 +78,7 @@ private val itemColors = listOf(
 
 /**
  * β版: 検査結果を撮影し、OCR とルールで値を読み（約 1 秒）、切り出した行の画像を MedGemma 2 で確かめる。
- * 値を読めたら [onValues] を呼ぶ（MedGemma で補えた値があれば、確認のあとにもう一度呼ぶ）。
+ * 値を読めたら [onFound] を呼ぶ（MedGemma で補えた値があれば、確認のあとにもう一度呼ぶ）。
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -85,7 +86,8 @@ fun LabPhotoScanCard(
     specs: List<LabItemSpec>,
     items: List<LabScanItem>,
     @StringRes description: Int,
-    onValues: (Map<String, Double>) -> Unit,
+    /** 読めた項目（キーは [LabItemSpec.key]）。[FoundValue.value] は画面で使う単位にそろえた値 */
+    onFound: (Map<String, FoundValue>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,7 +100,10 @@ fun LabPhotoScanCard(
 
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val uri = pendingUri
-        if (!saved || uri == null) return@rememberLauncherForActivityResult
+        if (!saved || uri == null) {
+            deletePhotos(context)
+            return@rememberLauncherForActivityResult
+        }
         state = ScanState.Running
         scope.launch {
             try {
@@ -108,7 +113,7 @@ fun LabPhotoScanCard(
                     state = ScanState.Failed(unreadable)
                     return@launch
                 }
-                if (first.found.isNotEmpty()) onValues(first.values)
+                if (first.found.isNotEmpty()) onFound(first.found)
                 if (!first.medGemmaAvailable) {
                     state = ScanState.Done(first)
                     return@launch
@@ -121,10 +126,13 @@ fun LabPhotoScanCard(
                     state = ScanState.Done(first)
                     return@launch
                 }
-                if (checked.fromMedGemma.isNotEmpty()) onValues(checked.values)
+                if (checked.fromMedGemma.isNotEmpty()) onFound(checked.found)
                 state = if (checked.found.isEmpty()) ScanState.Failed(unreadable) else ScanState.Done(checked)
             } catch (e: Exception) {
                 state = ScanState.Failed(String.format(failed, e.message ?: e.toString()))
+            } finally {
+                // 検査結果の写真は端末にも残さない
+                deletePhotos(context)
             }
         }
     }
@@ -143,7 +151,8 @@ fun LabPhotoScanCard(
                 Button(
                     enabled = state != ScanState.Running && state !is ScanState.Checking,
                     onClick = {
-                        val dir = File(context.cacheDir, "photos").apply { mkdirs() }
+                        deletePhotos(context) // 前に途中で終わった分があれば消す
+                        val dir = photoDir(context).apply { mkdirs() }
                         val file = File(dir, "lab_${System.currentTimeMillis()}.jpg")
                         val uri = FileProvider.getUriForFile(
                             context, "${context.packageName}.fileprovider", file
@@ -265,6 +274,13 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
             }
         }
     }
+}
+
+private fun photoDir(context: android.content.Context) = File(context.cacheDir, "photos")
+
+/** 撮影した検査結果の写真を消す（読み取りに使ったあとは要らない） */
+private fun deletePhotos(context: android.content.Context) {
+    photoDir(context).listFiles()?.forEach { it.delete() }
 }
 
 private fun fmt(value: Double?): String =

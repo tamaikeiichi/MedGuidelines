@@ -1,113 +1,62 @@
-**Privacy Policy**
+# MedGuidelines Privacy Policy
 
-This privacy policy applies to the MedGuidelines app (hereby referred to as "Application") for
-mobile devices that was created by (hereby referred to as "Service Provider") as a Free service.
-This service is intended for use "AS IS".
+Last updated: December 23, 2026
 
-**Information Collection and Use**
+This privacy policy applies to the Android app "MedGuidelines" (the "App"), provided free of charge by an individual developer (the "Developer").
 
-The Application collects information when you download and use it. This information may include
-information such as
+## Summary
 
-* Your device's Internet Protocol address (e.g. IP address)
-* The pages of the Application that you visit, the time and date of your visit, the time spent on
-  those pages
-* The time spent on the Application
-* The operating system you use on your mobile device
+- The App has no account sign-up, no ads and no usage analytics.
+- The Developer does not collect any personal or health information from users.
+- Photos of lab reports are processed only on your device and are never sent anywhere. Each photo is deleted once it has been read.
 
-The Application does not gather precise information about the location of your mobile device.
+## Information stored on your device
 
-The Application collects your device's location, which helps the Service Provider determine your
-approximate geographical location and make use of in below ways:
+Favorites, display settings, saved inputs and similar data are stored only on your device. They are not sent to the Developer.
 
-* Geolocation Services: The Service Provider utilizes location data to provide features such as
-  personalized content, relevant recommendations, and location-based services.
-* Analytics and Improvements: Aggregated and anonymized location data helps the Service Provider to
-  analyze user behavior, identify trends, and improve the overall performance and functionality of
-  the Application.
-* Third-Party Services: Periodically, the Service Provider may transmit anonymized location data to
-  external services. These services assist them in enhancing the Application and optimizing their
-  offerings.
+If Android backup is turned on, Android may back up these settings to your Google account (the MedGemma 2 model is never backed up).
 
-The Service Provider may use the information you provided to contact you from time to time to
-provide you with important information, required notices and marketing promotions.
+## Taking and reading photos of lab reports (beta)
 
-For a better experience, while using the Application, the Service Provider may require you to
-provide us with certain personally identifiable information. The information that the Service
-Provider request will be retained by them and used as described in this privacy policy.
+Some screens let you take a photo of a lab report and read the values from it.
 
-**Third Party Access**
+- The photo is taken with your device's camera app. The App itself does not request the camera permission.
+- Text is recognized on your device with Google ML Kit text recognition. The photo is not sent to Google or to the Developer.
+- The values that are read are only filled into the fields on the screen. They are not saved.
+- The photo is kept in the App's temporary folder only while it is being read, and is deleted afterwards.
 
-Only aggregated, anonymized data is periodically transmitted to external services to aid the Service
-Provider in improving the Application and their service. The Service Provider may share your
-information with third parties in the ways that are described in this privacy statement.
+Google ML Kit may contact Google's servers to receive bug fixes and model updates, and may send Google statistics about how the API performs and is used. Photos and recognized text are not sent. See the [ML Kit Terms](https://developers.google.com/ml-kit/terms) for details.
 
-Please note that the Application utilizes third-party services that have their own Privacy Policy
-about handling data. Below are the links to the Privacy Policy of the third-party service providers
-used by the Application:
+## Downloading MedGemma 2 (only if you choose to)
 
-* [Google Play Services](https://www.google.com/policies/privacy/)
+To improve reading accuracy, you can download "MedGemma 2" (about 4.7 GB), a medical AI model by Google, to your device. The download happens only when you ask for it and agree to its terms.
 
-The Service Provider may disclose User Provided and Automatically Collected Information:
+- The model is downloaded from Hugging Face ([huggingface.co](https://huggingface.co)). As with any download, Hugging Face receives your IP address and similar request information, which is handled under the [Hugging Face Privacy Policy](https://huggingface.co/privacy).
+- The downloaded model runs only on your device. Photos and the values read from them are never sent anywhere.
+- The App may ask for permission to show notifications, to show the download progress.
+- You can delete the model from inside the App at any time. It is also deleted when you uninstall the App.
+- Use of MedGemma 2 is subject to the [Health AI Developer Foundations Terms of Use](https://developers.google.com/health-ai-developer-foundations/terms) and its [Prohibited Use Policy](https://developers.google.com/health-ai-developer-foundations/prohibited-use-policy).
 
-* as required by law, such as to comply with a subpoena, or similar legal process;
-* when they believe in good faith that disclosure is necessary to protect their rights, protect your
-  safety or the safety of others, investigate fraud, or respond to a government request;
-* with their trusted services providers who work on their behalf, do not have an independent use of
-  the information we disclose to them, and have agreed to adhere to the rules set forth in this
-  privacy statement.
+## External websites
 
-**Opt-Out Rights**
+The App links to external websites such as clinical guidelines. These links open in your browser, and each site's own privacy policy applies.
 
-You can stop all collection of information by the Application easily by uninstalling it. You may use
-the standard uninstall processes as may be available as part of your mobile device or via the mobile
-application marketplace or network.
+## Sharing with third parties
 
-**Data Retention Policy**
+Because the Developer does not collect your information, it is not shared with any third party.
 
-The Service Provider will retain User Provided data for as long as you use the Application and for a
-reasonable time thereafter. If you'd like them to delete User Provided Data that you have provided
-via the Application, please contact them at kpiyota@yahoo.co.jp and they will respond in a
-reasonable time.
+## Children
 
-**Children**
+The App is intended for healthcare professionals and is not directed at children under 13.
 
-The Service Provider does not use the Application to knowingly solicit data from or market to
-children under the age of 13.
+## Medical disclaimer
 
-The Application does not address anyone under the age of 13. The Service Provider does not knowingly
-collect personally identifiable information from children under 13 years of age. In the case the
-Service Provider discover that a child under 13 has provided personal information, the Service
-Provider will immediately delete this from their servers. If you are a parent or guardian and you
-are aware that your child has provided us with personal information, please contact the Service
-Provider (kpiyota@yahoo.co.jp) so that they will be able to take the necessary actions.
+Calculations and values read from photos are for reference only. Always check the original lab results yourself before making any clinical decision.
 
-**Security**
+## Changes to this policy
 
-The Service Provider is concerned about safeguarding the confidentiality of your information. The
-Service Provider provides physical, electronic, and procedural safeguards to protect information the
-Service Provider processes and maintains.
+This policy may be updated from time to time. When it changes, this page will be updated along with the "Last updated" date above.
 
-**Changes**
+## Contact
 
-This Privacy Policy may be updated from time to time for any reason. The Service Provider will
-notify you of any changes to the Privacy Policy by updating this page with the new Privacy Policy.
-You are advised to consult this Privacy Policy regularly for any changes, as continued use is deemed
-approval of all changes.
-
-This privacy policy is effective as of 2025-04-22
-
-**Your Consent**
-
-By using the Application, you are consenting to the processing of your information as set forth in
-this Privacy Policy now and as amended by us.
-
-**Contact Us**
-
-If you have any questions regarding privacy while using the Application, or have questions about the
-practices, please contact the Service Provider via email at kpiyota@yahoo.co.jp.
-
-* * *
-
-This privacy policy page was generated
-by [App Privacy Policy Generator](https://app-privacy-policy-generator.nisrulz.com/)
+If you have any questions about this policy, please contact kpiyota@yahoo.co.jp.
