@@ -93,7 +93,7 @@ fun NetakiridoScreen(navController: NavController) {
                         firstTitle = R.string.ninchiIV,
                     )
                     Text1Level(
-                        firstTitle = R.string.ninchiV,
+                        firstTitle = R.string.ninchiM,
                     )
                 }
             }

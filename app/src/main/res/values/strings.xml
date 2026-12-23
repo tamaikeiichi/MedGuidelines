@@ -175,7 +175,7 @@
     <string name="ninchiIII" translatable="false">ランクIII\n日常生活に支障を来たすような症状・行動や意思疎通の困難さが見られ、介護を必要とする。 "</string>
     <string name="ninchiIIINote" translatable="false">IIIa: 日中を中心として上記Ⅲの状態が見られる。 IIIb: 夜間を中心として上記Ⅲの状態が見られる。</string>
     <string name="ninchiIV" translatable="false">"ランクIV: 日常生活に支障を来たすような症状・行動や意思疎通の困難さが頻繁に見られ、常に介護を必要とする。 "</string>
-    <string name="ninchiV" translatable="false">"ランクV: 著しい精神症状や問題行動あるいは重篤な身体疾患が見られ、専門医療を必要とする。 "</string>
+    <string name="ninchiM" translatable="false">"ランクM: 著しい精神症状や問題行動あるいは重篤な身体疾患が見られ、専門医療を必要とする。 "</string>
     <string name="netakiridoUrl" translatable="false">https://www.mhlw.go.jp/file/06-Seisakujouhou-12300000-Roukenkyoku/0000077382.pdf</string>
     <string name="netakiridoRefTitle" translatable="false">厚生労働省HP (PDF)</string>
     <string name="pancreaticTNMTitle">Pancreatic cancer TNM classification (8th)</string>
