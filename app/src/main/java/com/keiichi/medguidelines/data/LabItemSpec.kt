@@ -30,6 +30,8 @@ class LabItemSpec(
      * 数値の直後に知っている単位が無ければ、ここに当てはまった文字を単位として [toStandard] に渡す。
      */
     val skip: Regex? = null,
+    /** 用紙のどこかにこれがあれば、この項目は読まない（静脈血の pO₂、血液ガスの用紙のイオン化 Ca） */
+    val notOnSheetWith: Regex? = null,
 )
 
 object LabItemSpecs {
@@ -97,16 +99,18 @@ object LabItemSpecs {
     private val toMmHg: (Double, String?) -> Double =
         { v, unit -> if (unit.equals("kpa", ignoreCase = true)) v * 7.50062 else v }
 
-    private val po2 = LabItemSpec(
+    private fun po2(notOnSheetWith: Regex? = null) = LabItemSpec(
         key = "PO2",
         description = "PaO2 / pO2, partial pressure of OXYGEN (the row name has O2 without C). NOT pCO2, NOT sO2, NOT A-a gradient, NOT P/F ratio",
         // OCR は O を 0 と読むことが多い（実機で「pO2」→「p02」、「PaCO2」→「PaC02」、「HCO3」→「HC03」）
-        label = r("""(\bP\s*[aA]?\s*[O0]\s*$SUB2|酸素分圧)"""),
-        exclude = r("""(A-a|\(A|A/a|a/A|/\s*F|F\s*I?\s*[O0]2|P/F|ALVEOL|AaD[O0]2|\bs[O0]2|Sa[O0]2)"""),
+        // 下付きの 2 がまるごと落ちて「pO 88.0」になることもある
+        label = r("""(\bP\s*[aA]?\s*[O0](?:\s*$SUB2|(?=\s+\d))|酸素分圧)"""),
+        exclude = r("""(\bP\s*A?\s*C\s*[O0]|A-a|\(A|A/a|a/A|/\s*F|F\s*I?\s*[O0]2|P/F|ALVEOL|AaD[O0]2|\bs[O0]2|Sa[O0]2)"""),
         looseLabel = r("""(P\s*a?\s*[O0]\s*$SUB2|酸素分圧)"""),
         unitPattern = r("""^(mmhg|kpa|torr)"""),
         plausible = 10.0..700.0,
         toStandard = toMmHg,
+        notOnSheetWith = notOnSheetWith,
     )
 
     /** 動脈血ガス分析: pH・PaO2・PaCO2 (mmHg)・HCO3・Na・K・Cl (mEq/L)・アルブミン (g/dL) */
@@ -118,7 +122,7 @@ object LabItemSpecs {
             exclude = r("""(尿|URINE)"""),
             plausible = 6.5..8.0,
         ),
-        po2,
+        po2(),
         LabItemSpec(
             key = "PCO2",
             description = "PaCO2 / pCO2, partial pressure of CARBON DIOXIDE (the row name has CO2). NOT pO2",
@@ -204,12 +208,14 @@ object LabItemSpecs {
         LabItemSpec(
             key = "BE",
             description = "base excess (BE, BE(B), BEecf, ABE, SBE, cBase(Ecf)). It is often negative: copy the minus sign. NOT HCO3",
-            label = r("""(\b[AS]?BE(?=[^A-Za-z]|ecf|act|vt|vv|$)|\bcBase|BASE\s*EXCESS|塩基過剰)"""),
+            // 「BE(B)」の括弧が C と読まれて「BECB)」になることがある
+            label = r("""(\b[AS]?BE(?=[^A-Za-z]|CB\)|ecf|act|vt|vv|$)|\bcBase|BASE\s*EXCESS|塩基過剰)"""),
             unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = -40.0..40.0,
             signed = true,
         ),
-        po2,
+        // 予後因子は動脈血の PaO₂。静脈血の用紙の pO₂ は使わない
+        po2(notOnSheetWith = r("""([ョヨ]ウミャ|静脈血|VENOUS)""")),
         LabItemSpec(
             key = "BUN",
             description = "blood urea nitrogen (BUN, UN, 尿素窒素). NOT the BUN/Cre ratio, NOT urine values",
@@ -223,7 +229,7 @@ object LabItemSpecs {
         LabItemSpec(
             key = "CRE",
             description = "serum creatinine (CRE, Cr, クレアチニン). NOT creatine kinase (CK), NOT eGFR, NOT creatinine clearance, NOT urine creatinine",
-            label = r("""(\bCRE(A|AT|ATININE)?\b|\bCr\b|クレアチニン)"""),
+            label = r("""(\bCRE(A|AT|ATININE)?\b|\bCr\b|クレアチ(?!ンキ))"""), // 「ニン」は「ニ」「ーン」「ニラ」などと読まれる
             exclude = r("""(CK|KINASE|キナーゼ|GFR|CCR|クリアランス|CLEARANCE|尿|URINE|/|比|RATIO)"""),
             unitPattern = r("""^(mg/dl|[uµμ]mol/l)"""),
             plausible = 0.1..25.0,
@@ -250,9 +256,12 @@ object LabItemSpecs {
             description = "serum TOTAL calcium (Ca, カルシウム). NOT ionized calcium (iCa, Ca++, Ca2+, イオン化), NOT corrected calcium (補正), NOT tumor markers such as CA19-9",
             // 腫瘍マーカー（CA19-9 など）と、血液ガスのイオン化 Ca（「Ca(7.4)」）を除く
             label = r("""(\bCa\b(?!\s*(?:19\s*-\s*9|125|15\s*-\s*3|72\s*-\s*4|50\b|54\b|242|602|\(\s*7\.4))|カルシウム|CALCIUM)"""),
-            exclude = r("""(\+|ION|イオン|補正|CORR|尿|URINE|ADJ)"""),
+            // 「Ca++」の + は * や t、" などと読まれる
+            exclude = r("""(\+|\bCa[*"'”“^°•#†]|ION|イオン|補正|CORR|尿|URINE|ADJ)"""),
             unitPattern = r("""^(mg/dl|mm[oa0]l/l)"""),
             plausible = 3.0..20.0,
+            // 血液ガスの用紙の Ca はイオン化 Ca（mg/dL で印刷する機械があり、値だけでは区別できない）
+            notOnSheetWith = r("""(\(\s*7\.?4\s*\)|OXIMETRY|RAPID\s*P|\bP\s*A?\s*C\s*[O0]\s*$SUB2)"""),
             // mmol/L で 1.6 未満ならイオン化 Ca とみなして読まない
             toStandard = { v, unit ->
                 if (unit?.contains("mol", ignoreCase = true) == true) {

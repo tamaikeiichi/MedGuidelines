@@ -3,8 +3,8 @@ package com.keiichi.medguidelines.ai
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.net.Uri
@@ -53,8 +53,10 @@ data class LabScanResult(
     val stripRects: List<Box>,
     val medGemmaAvailable: Boolean,
     val checks: Map<String, Check> = emptyMap(),
-    /** ルールでは見つからず、MedGemma の値を使った項目 */
+    /** ルールでは見つからないか小数点などが落ちていて、MedGemma の値を使った項目 */
     val fromMedGemma: Set<String> = emptySet(),
+    /** OCR ごとの生の行（デバッグ版で保存する） */
+    val ocrReadings: Map<String, List<OcrRow>> = emptyMap(),
 ) {
     /** 画面で使う単位にそろえた値 */
     val values: Map<String, Double> get() = found.mapValues { it.value.value }
@@ -68,12 +70,14 @@ object LabReportReader {
     private const val TAG = "LabReportReader"
     // 感熱紙の小さな字のため、写真はあまり縮小せずに OCR にかける
     private const val OCR_MAX_SIDE = 4096
+    /** これより小さい画像は原寸だけで読む */
+    private const val VARIANT_MIN_SIDE = 2400
+    /** 縮小した画像の長辺 */
+    private const val SMALL_SIDE = 1600
     private const val STRIP_ROW_HEIGHT = 56
     /** ストリップ画像の左の「#番号」の幅。番号は MedGemma に行を示すためのもので、画面では ✓ に置き換える */
     const val STRIP_NUMBER_WIDTH = 72
     private const val STRIP_GAP = 8
-
-    private val startsWithNumber = Regex("""^\W*\d""")
 
     private val japaneseRecognizer by lazy {
         TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
@@ -90,42 +94,30 @@ object LabReportReader {
             val bitmap = LabPhotoLoader.load(context, photo, OCR_MAX_SIDE)
 
             val start = SystemClock.elapsedRealtime()
-            val readings = coroutineScope {
-                listOf(japaneseRecognizer, latinRecognizer)
-                    .map { r -> async { recognize(r, bitmap) } }
-                    .map { it.await() }
-                    .map { text ->
-                        val rows = LabRowExtractor.groupRows(words(text), medianAngle(text))
-                        rows to LabRowExtractor.extract(rows, specs)
+            // パソコンの画面を撮った写真は、原寸のままだと縞模様（モアレ）で小数点や「-」が消える。
+            // 縮小した画像とぼかした画像では読めるので、何通りかに読んで行ごとに多数決する
+            val images = variants(bitmap)
+            val texts = coroutineScope {
+                images.flatMap { (name, image) ->
+                    listOf("japanese" to japaneseRecognizer, "latin" to latinRecognizer).map { (language, r) ->
+                        async { Reading("$name-$language", recognize(r, image), bitmap.width.toFloat() / image.width) }
                     }
+                }.map { it.await() }
             }
-            // 多く読めたほうを主にし、主で読めなかった項目はもう一方で補う
-            val (rows, primary) = readings.maxBy { it.second.size }
-            val others = readings.filter { it.first !== rows }
-            val extraRows = mutableListOf<OcrRow>()
-            val byRules = LinkedHashMap(primary)
-            for ((otherRows, otherFound) in others) {
-                for ((key, v) in otherFound) {
-                    if (key in byRules) continue
-                    byRules[key] = v
-                    otherRows.firstOrNull { it.box == v.box }?.let { extraRows += it }
-                }
-            }
+            val words = texts.map { words(it.text, it.scale) }
+            val angle = medianAngle(texts.map { it.text })
+            val rows = LabRowExtractor.mergeReadings(words, angle)
+            val byRules = LabRowExtractor.extractMerged(rows, specs)
             Log.d(TAG, "ocr ${SystemClock.elapsedRealtime() - start}ms, ${rows.size} rows")
 
-            // 主の OCR が項目名を落とした行（数字で始まる行）は、もう一方の OCR が同じ行を項目名つきで読めていればそちらを使う。
-            // 項目名が分かれば、関係のない行（tHb など）を切り出さずに済む
-            val labeled = rows.map { row ->
-                if (!startsWithNumber.containsMatchIn(row.text)) return@map row
-                others.flatMap { it.first }.firstOrNull { other ->
-                    !startsWithNumber.containsMatchIn(other.text) &&
-                        minOf(row.box.bottom, other.box.bottom) - maxOf(row.box.top, other.box.top) > row.box.height / 2
-                } ?: row
-            }
-            val allRows = (labeled + extraRows).distinct().sortedBy { it.box.top }
+            val allRows = rows.map { it.best(specs) }
+            val slopes = rows.associate { it.box to it.slope }
             val chosenRows = byRules.values.mapNotNull { v -> allRows.firstOrNull { it.box == v.box } }
             val stripRows = StripVerification.candidateRows(allRows, chosenRows, specs)
-            val (strip, rects) = buildStrip(bitmap, stripRows, page = allRows.map { it.box }.reduceOrNull(Box::union))
+            val (strip, rects) = buildStrip(
+                bitmap, stripRows, page = allRows.map { it.box }.reduceOrNull(Box::union),
+                textHeight = medianHeight(words.flatten()), slopeOf = { slopes[it.box] ?: 0f },
+            )
 
             LabScanResult(
                 found = byRules.mapValues { (_, v) -> v.copy(box = stripRectOf(stripRows, rects, v.box) ?: v.box) },
@@ -133,6 +125,7 @@ object LabReportReader {
                 stripRows = stripRows,
                 stripRects = rects,
                 medGemmaAvailable = strip != null && MedGemmaLabReader.findModel(context) != null,
+                ocrReadings = texts.zip(words) { t, w -> t.name to LabRowExtractor.groupRows(w, angle) }.toMap(),
             )
         }
 
@@ -151,15 +144,19 @@ object LabReportReader {
         for (key in specs.map { it.key }.distinct()) {
             val rule = first.found[key]
             val mg = byMedGemma[key]
+            val spec = specs.first { it.key == key }
             when {
                 // MedGemma だけが読んだ値は、その行の OCR の結果に同じ数値があるときだけ使う
                 // （実機で、関係ない行から「43」を作って答えたことがある）
-                rule == null && mg != null && StripVerification.printedInRow(mg) ->
+                rule == null && mg != null && StripVerification.canFill(mg, specs.filter { it.key == key }) ->
                     filled[key] = mg.copy(box = stripRectOf(first.stripRows, first.stripRects, mg.box) ?: mg.box)
                 rule == null -> Unit
                 mg == null -> checks[key] = Check.NotFound
                 // 行の番号は MedGemma がよく取り違える（実機で pO2 と pCO2）ので、値で照らし合わせる
                 same(rule.value, mg.value) -> checks[key] = Check.Confirmed
+                // OCR が小数点や「-」を落とした（「73」と「7.3」）。MedGemma は画像で読めたので、そちらを使う
+                LabRowExtractor.lostMark(weak = rule.printed, strong = mg.printed, signed = spec.signed) ->
+                    filled[key] = mg.copy(box = rule.box, upperLimit = rule.upperLimit)
                 // 別の項目の値を答えたときは取り違えなので、警告は出さず ✓ も付けない
                 first.found.any { (other, v) -> other != key && same(v.value, mg.value) } -> checks[key] = Check.NotFound
                 else -> checks[key] = Check.Different(mg.value)
@@ -176,21 +173,27 @@ object LabReportReader {
     private fun stripRectOf(stripRows: List<OcrRow>, rects: List<Box>, rowBox: Box): Box? =
         stripRows.indexOfFirst { it.box == rowBox }.takeIf { it >= 0 }?.let { rects[it] }
 
-    /** 行を写真から切り出し、高さをそろえて縦に並べる。左に #番号 を書く。 */
-    private fun buildStrip(photo: Bitmap, rows: List<OcrRow>, page: Box?): Pair<Bitmap?, List<Box>> {
+    /** 行を写真から傾きに沿って切り出し、高さをそろえて縦に並べる。左に #番号 を書く。 */
+    private fun buildStrip(
+        photo: Bitmap, rows: List<OcrRow>, page: Box?, textHeight: Float, slopeOf: (OcrRow) -> Float,
+    ): Pair<Bitmap?, List<Box>> {
         if (rows.isEmpty() || page == null) return null to emptyList()
         // 横は用紙の文字のある範囲いっぱいに切り出す。OCR が項目名を落とした行（「88.0 mmHg」だけ）でも、
         // 画像には項目名が写るので MedGemma が読める
-        val crops = rows.map { row ->
-            val pad = row.box.height * 0.35f
-            Rect(
-                (page.left - pad).toInt().coerceAtLeast(0),
-                (row.box.top - pad).toInt().coerceAtLeast(0),
-                (page.right + pad).toInt().coerceAtMost(photo.width),
-                (row.box.bottom + pad).toInt().coerceAtMost(photo.height),
-            )
+        val left = (page.left - textHeight * 0.35f).coerceAtLeast(0f)
+        val right = (page.right + textHeight * 0.35f).coerceAtMost(photo.width.toFloat())
+        // 切り出す範囲は、行の語の左右の中央を通る傾いた帯。高さは文字の高さに余白を足したもの
+        class Band(val slope: Float, val centerX: Float, val centerY: Float, val height: Float) {
+            fun yAt(x: Float) = centerY + slope * (x - centerX)
+            fun width() = right - left
+            fun height() = height
         }
-        val widths = crops.map { it.width() * STRIP_ROW_HEIGHT / it.height().coerceAtLeast(1) }
+        val crops = rows.map { row ->
+            val slope = slopeOf(row)
+            val ys = row.words.map { it.box.centerY - slope * (it.box.centerX - row.box.centerX) }.sorted()
+            Band(slope, row.box.centerX, ys[ys.size / 2], textHeight * 1.7f)
+        }
+        val widths = crops.map { (it.width() * STRIP_ROW_HEIGHT / it.height()).toInt().coerceAtLeast(1) }
         val width = STRIP_NUMBER_WIDTH + widths.max()
         val height = rows.size * (STRIP_ROW_HEIGHT + STRIP_GAP)
         val strip = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -210,7 +213,17 @@ object LabReportReader {
                 STRIP_NUMBER_WIDTH.toFloat(), top.toFloat(),
                 (STRIP_NUMBER_WIDTH + widths[i]).toFloat(), (top + STRIP_ROW_HEIGHT).toFloat()
             )
-            canvas.drawBitmap(photo, crop, dest, bitmapPaint)
+            val half = crop.height / 2
+            val matrix = Matrix().apply {
+                setPolyToPoly(
+                    floatArrayOf(left, crop.yAt(left) - half, right, crop.yAt(right) - half, left, crop.yAt(left) + half), 0,
+                    floatArrayOf(dest.left, dest.top, dest.right, dest.top, dest.left, dest.bottom), 0, 3
+                )
+            }
+            canvas.save()
+            canvas.clipRect(dest)
+            canvas.drawBitmap(photo, matrix, bitmapPaint)
+            canvas.restore()
             canvas.drawLine(0f, dest.bottom + STRIP_GAP / 2f, width.toFloat(), dest.bottom + STRIP_GAP / 2f, linePaint)
             Box(dest.left, dest.top, dest.right, dest.bottom)
         }
@@ -219,22 +232,42 @@ object LabReportReader {
 
     // --- OCR ---
 
+    private class Reading(val name: String, val text: Text, /** 元の写真の大きさに戻す倍率 */ val scale: Float)
+
+    /** OCR にかける画像: 原寸と、（大きな写真なら）縮小したもの・ぼかしたもの */
+    private fun variants(photo: Bitmap): List<Pair<String, Bitmap>> {
+        val longSide = maxOf(photo.width, photo.height)
+        // もともと小さい画像は、縮小すると小さな字が読めなくなる
+        if (longSide < VARIANT_MIN_SIDE) return listOf("full" to photo)
+        fun scaled(source: Bitmap, scale: Float) =
+            Bitmap.createScaledBitmap(source, (photo.width * scale).toInt(), (photo.height * scale).toInt(), true)
+        val small = SMALL_SIDE.toFloat() / longSide
+        return listOf(
+            "full" to photo,
+            // 一度に半分より小さくすると画素が飛ばされて縞が残るので、2 段階で縮小する
+            "small" to scaled(scaled(photo, small * 2), small),
+            "blur" to scaled(scaled(photo, 0.5f), 1f),
+        )
+    }
+
+    private fun medianHeight(words: List<OcrWord>): Float =
+        if (words.isEmpty()) 1f else words.map { it.box.height }.sorted()[words.size / 2].coerceAtLeast(1f)
+
     private suspend fun recognize(recognizer: TextRecognizer, bitmap: Bitmap): Text = suspendCancellableCoroutine { cont ->
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { cont.resume(it) }
             .addOnFailureListener { cont.resumeWithException(it) }
     }
 
-    private fun words(text: Text): List<OcrWord> =
+    /** 語とその位置。[scale] を掛けて元の写真の座標にする */
+    private fun words(text: Text, scale: Float): List<OcrWord> =
         text.textBlocks.flatMap { it.lines }.flatMap { it.elements }.mapNotNull { e ->
-            e.boundingBox?.let { r ->
-                OcrWord(e.text, Box(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()))
-            }
+            e.boundingBox?.let { r -> OcrWord(e.text, Box(r.left * scale, r.top * scale, r.right * scale, r.bottom * scale)) }
         }
 
     /** 写真の傾き。ML Kit が返す行の角度の中央値。 */
-    private fun medianAngle(text: Text): Float {
-        val angles = text.textBlocks.flatMap { it.lines }.map { it.angle }.sorted()
+    private fun medianAngle(texts: List<Text>): Float {
+        val angles = texts.flatMap { it.textBlocks }.flatMap { it.lines }.map { it.angle }.sorted()
         return if (angles.isEmpty()) 0f else angles[angles.size / 2]
     }
 }

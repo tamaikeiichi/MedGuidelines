@@ -49,6 +49,7 @@ import androidx.core.content.FileProvider
 import com.keiichi.medguidelines.R
 import com.keiichi.medguidelines.ai.Check
 import com.keiichi.medguidelines.ai.LabReportReader
+import com.keiichi.medguidelines.ai.LabScanDebugStore
 import com.keiichi.medguidelines.ai.LabScanResult
 import com.keiichi.medguidelines.ai.MedGemmaLabReader
 import com.keiichi.medguidelines.data.FoundValue
@@ -106,9 +107,12 @@ fun LabPhotoScanCard(
         }
         state = ScanState.Running
         scope.launch {
+            // デバッグ版だけ、写真と結果を残す（リリース版では何もしない）
+            val debug = LabScanDebugStore.begin(context, uri, specs)
             try {
                 // 1 段目: OCR とルール（約 1 秒）。すぐに表示して入力欄にも反映する
                 val first = LabReportReader.read(context, uri, specs)
+                debug?.result("rules", first)
                 if (first.found.isEmpty() && !first.medGemmaAvailable) {
                     state = ScanState.Failed(unreadable)
                     return@launch
@@ -123,15 +127,18 @@ fun LabPhotoScanCard(
                 val checked = try {
                     LabReportReader.verify(context, first, specs)
                 } catch (e: Exception) {
+                    debug?.error("medgemma", e)
                     state = ScanState.Done(first)
                     return@launch
                 }
+                debug?.result("medgemma", checked)
                 if (checked.fromMedGemma.isNotEmpty()) onFound(checked.found)
                 state = if (checked.found.isEmpty()) ScanState.Failed(unreadable) else ScanState.Done(checked)
             } catch (e: Exception) {
+                debug?.error("read", e)
                 state = ScanState.Failed(String.format(failed, e.message ?: e.toString()))
             } finally {
-                // 検査結果の写真は端末にも残さない
+                // 検査結果の写真は端末にも残さない（デバッグ版は LabScanDebugStore が写しを持つ）
                 deletePhotos(context)
             }
         }

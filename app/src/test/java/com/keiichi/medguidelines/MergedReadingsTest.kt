@@ -1,0 +1,108 @@
+package com.keiichi.medguidelines
+
+import com.keiichi.medguidelines.data.Box
+import com.keiichi.medguidelines.data.FoundValue
+import com.keiichi.medguidelines.data.LabItemSpecs
+import com.keiichi.medguidelines.data.LabRowExtractor
+import com.keiichi.medguidelines.data.OcrRow
+import com.keiichi.medguidelines.data.OcrWord
+import com.keiichi.medguidelines.data.StripVerification
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 画面を撮った写真を何通りかに読み、合わせて値を決める。読み違いの形は実際の写真のもの、数値は架空。 */
+class MergedReadingsTest {
+
+    /** 1 行を「項目名|値|単位と範囲」で書く。空の列は、その読みで抜けた語。[slope] は行ごとの傾き */
+    private fun reading(vararg lines: String, slope: (Int) -> Float = { 0f }): List<OcrWord> =
+        lines.flatMapIndexed { i, line ->
+            line.split("|").flatMapIndexed { column, cell ->
+                cell.split(" ").filter { it.isNotEmpty() }.mapIndexed { k, word ->
+                    val x = column * 800f + k * 160f
+                    val y = 100f + i * 90f + slope(i) * (x - 800f)
+                    OcrWord(word, Box(x, y, x + 140f, y + 50f))
+                }
+            }
+        }
+
+    private fun read(vararg readings: List<OcrWord>): Map<String, FoundValue> =
+        LabRowExtractor.extractMerged(LabRowExtractor.mergeReadings(readings.toList()), LabItemSpecs.ACUTE_PANCREATITIS)
+
+    @Test
+    fun lostDecimalPointIsOutvotedEvenWhenMoreCommon() {
+        val found = read(reading("UN|73|mg'dL820"), reading("UN|73|mg/dL"), reading("UN|7.3|mg/dL 8-20"))
+        assertEquals(7.3, found["BUN"]!!.value, 1e-9)
+        assertEquals(20.0, found["BUN"]!!.upperLimit!!, 1e-9)
+    }
+
+    @Test
+    fun trailingZeroAfterLostDecimalPoint() {
+        assertEquals(18.0, read(reading("UN|180|mgdL"), reading("UN|18.0|mg dL"))["BUN"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun lostMinusSign() {
+        assertEquals(-4.1, read(reading("BE(B)|4.1|mmol/L"), reading("BE(B)|-4.1|mmol/L"))["BE"]!!.value, 1e-9)
+        assertEquals(-4.1, read(reading("BE(B)|一4.1|mmol/ L"))["BE"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun decimalSplitBySpaceIsNotReadAsZero() {
+        assertNull(read(reading("CRP|0 07|mg dL 0-0.14"))["CRP"])
+        assertEquals(0.07, read(reading("CRP|0 07|mg dL"), reading("CRP|0.07|mg/dL"))["CRP"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun evenSplitIsNotRead() {
+        assertNull(read(reading("LD|310|U/L"), reading("LD|370|U/L"))["LDH"])
+    }
+
+    @Test
+    fun labelFromOneReadingAndValueFromAnother() {
+        // 日本語の OCR は値を、英語の OCR は項目名を落とした
+        val found = read(reading("クレアチーン||0.65-1.07"), reading("|0.88|mg/dL 0.65-1.07"))
+        assertEquals(0.88, found["CRE"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun droppedCInPco2IsNotPo2() {
+        val found = read(
+            reading("Po.|42.5|", "|171.0|"),
+            reading("pCO,|42.5|mmHg", "pO,|171.0|mmHg"),
+        )
+        assertEquals(171.0, found["PO2"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun venousPo2AndIonizedCalciumAreNotUsed() {
+        val found = read(
+            reading("ジョウミャクケサンプル", "pCO,|51.0|mmHg", "pO2|22.0|mmHg", "BE(B)|-1.1|mmol/L", "Ca*|4.7|mg/dL", "Ca**(7.4)|4.6|mg/dL")
+        )
+        assertEquals(setOf("BE"), found.keys)
+        val arterial = read(reading("ドウミャクケツサンプル", "pCO,|41.0|mmHg", "pO2|92.0|mmHg", "Ca|4.7|mg/dL"))
+        assertEquals(setOf("PO2"), arterial.keys)
+    }
+
+    @Test
+    fun rowsTiltedDifferentlyAtTopAndBottom() {
+        // 斜めから撮った画面: 上の行は右上がり、下の行は右下がり。行の間隔は 90、傾きのずれは最大で約 60
+        val lines = Array(24) { i -> if (i == 0) "LD|310|U/L" else if (i == 23) "CRP|0.05|mg/dL" else "X$i|${i}.5|g/L" }
+        val words = reading(*lines, slope = { i -> (i - 11.5f) / 11.5f * 0.04f })
+        val found = read(words)
+        assertEquals(310.0, found["LDH"]!!.value, 1e-9)
+        assertEquals(0.05, found["CRP"]!!.value, 1e-9)
+        assertEquals(24, LabRowExtractor.mergeReadings(listOf(words)).size)
+    }
+
+    @Test
+    fun medGemmaDoesNotFillFromUrineRow() {
+        fun value(label: String) = FoundValue(5.2, 5.2, "mg/g", label, Box(0f, 0f, 1f, 1f))
+        val cre = LabItemSpecs.ACUTE_PANCREATITIS.filter { it.key == "CRE" }
+        assertFalse(StripVerification.canFill(value("尿ALBクレアチニン算値 5.2 mg'g"), cre))
+        assertTrue(StripVerification.canFill(value("クレアチニン 5.2 mg dL"), cre))
+        assertTrue(StripVerification.canFill(value("5.2 mg/dL"), cre))
+    }
+}

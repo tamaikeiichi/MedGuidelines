@@ -52,6 +52,15 @@ object StripVerification {
     fun printedInRow(value: FoundValue): Boolean =
         number.findAll(value.label).any { it.value.toDouble() == kotlin.math.abs(value.printed) }
 
+    /**
+     * ルールで見つからなかった項目を MedGemma の値で補ってよいか。
+     * 数値がその行に印刷されていて、行の項目名が別の項目（「尿ALBクレアチニン換算値」など）でないこと。
+     * 項目名が読めていない行（数値と単位だけ）は、画像で読んだ MedGemma を信じる。
+     */
+    fun canFill(value: FoundValue, specs: List<LabItemSpec>): Boolean =
+        printedInRow(value) &&
+            (unlabeled.matches(value.label) || specs.any { LabRowExtractor.isRowOf(value.label, it) })
+
     /** MedGemma の答えを、ストリップの番号から元の行に結び付け、単位をそろえて値にする。 */
     fun interpret(modelOutput: String, stripRows: List<OcrRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {
         val keys = specs.map { it.key }.distinct().joinToString("|") { Regex.escape(it) }
