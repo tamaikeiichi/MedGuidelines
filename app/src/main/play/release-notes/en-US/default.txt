@@ -1,2 +1,1 @@
-• Acute pancreatitis: scores are now shown next to each prognostic factor option.
-• Abbey Pain Scale: the version (original or Japanese APS-J) is now chosen automatically from the device language.
+• Minor fixes.
