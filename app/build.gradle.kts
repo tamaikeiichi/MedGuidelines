@@ -184,6 +184,8 @@ dependencies {
     // 検査結果の写真の文字認識（日本語・英語、端末内でオフライン動作）
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // 手書きの数字を読むモデル（assets/handwriting）を動かす
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 
 //    // ... other dependencies
 

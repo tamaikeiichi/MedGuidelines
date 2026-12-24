@@ -63,12 +63,15 @@ class BodyMassIndexCalculatorTest {
     @Test
     fun usPercentile() {
         val male = BmiReference.UNITED_STATES.distribution(isFemale = false)
-        // NHANES 2021–2023 Table 10: 男性 20歳以上の中央値 28.2
-        assertEquals(50.0, within(male.percentileOf(28.2)), 1e-9)
-        // 25 パーセンタイル 24.9 と 50 パーセンタイル 28.2 の間
-        assertEquals(25.0 + 25.0 * (26.0 - 24.9) / (28.2 - 24.9), within(male.percentileOf(26.0)), 1e-9)
-        assertEquals(BmiPercentile.Below(5.0), male.percentileOf(20.0))
-        assertEquals(BmiPercentile.Above(95.0), male.percentileOf(43.0))
+        val female = BmiReference.UNITED_STATES.distribution(isFemale = true)
+        // 公表された百分位（Vital Health Stat 3(50) Table 10）と合うこと。1 刻みの区分の中は一様とみなすので少しずれる
+        val percentiles = listOf(5, 10, 15, 25, 50, 75, 85, 90, 95)
+        listOf(20.9, 22.3, 23.4, 24.9, 28.2, 32.6, 35.1, 37.8, 42.1).zip(percentiles)
+            .forEach { (bmi, p) -> assertEquals("male $bmi", p.toDouble(), within(male.percentileOf(bmi)), 1.0) }
+        listOf(19.7, 21.5, 22.4, 24.1, 28.3, 34.4, 38.4, 40.9, 44.9).zip(percentiles)
+            .forEach { (bmi, p) -> assertEquals("female $bmi", p.toDouble(), within(female.percentileOf(bmi)), 1.0) }
+        assertEquals(0.80, (male.percentileOf(17.0) as BmiPercentile.Below).value, 1e-9)
+        assertEquals(100 - 5.08, (female.percentileOf(46.0) as BmiPercentile.Above).value, 1e-9)
     }
 
     @Test
@@ -101,8 +104,12 @@ class BodyMassIndexCalculatorTest {
         assertEquals(BmiReference.EUROPE, BmiReference.topFor(Locale.UK))
         assertEquals(BmiReference.UNITED_STATES, BmiReference.topFor(Locale.CHINA))
         assertEquals(
-            listOf(BmiReference.EUROPE, BmiReference.JAPAN, BmiReference.UNITED_STATES),
+            listOf(BmiReference.UNITED_STATES, BmiReference.JAPAN),
             BmiReference.orderFor(Locale.FRANCE)
+        )
+        assertEquals(
+            listOf(BmiReference.JAPAN, BmiReference.UNITED_STATES),
+            BmiReference.orderFor(Locale.JAPAN)
         )
     }
 }

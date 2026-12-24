@@ -616,6 +616,10 @@
     <string name="labScanVenousPo2">⚠ 静脈血 pO₂ %s</string>
     <string name="labScanUnreadable">写真から検査値を読み取れませんでした。</string>
     <string name="labScanDescriptionPancreatitis">β版: 検査結果（日本語・英語）を撮影すると、端末内で BE・PaO2・BUN・Cr・LDH・血小板・Ca・CRP を読み取り、当てはまる予後因子を選びます。生化学と血液ガスのように用紙が分かれているときは、1 枚ずつ撮影してください。読めた値は前の値に加えていきます。ショック・呼吸不全・乏尿・SIRS・年齢はご自身で選んでください。</string>
+    <string name="labScanButtonBmi">身長・体重を撮影</string>
+    <string name="labScanUnreadableBmi">写真から身長・体重を読み取れませんでした。</string>
+    <string name="labScanUncertain">はっきり読めませんでした。写真と見比べてください。</string>
+    <string name="labScanDescriptionBmi">β版：身長と体重が書かれた用紙やメモ（印刷・手書き）を撮影すると、端末内で数字を読み取って入力します。手書きは読み違えやすいので、値を必ず確認してください。MedGemma 2 で確認できた値には ✓ が付きます。</string>
     <string name="labScanClearValues">読み取った値を消す</string>
     <string name="labScanUpperLimit">上限 %s</string>
     <string name="labScanUpperLimitDefault">上限 %s・共用基準範囲</string>
@@ -659,7 +663,7 @@
     <string name="bmiNormalWeightRange">普通体重（BMI 18.5以上25未満）</string>
     <string name="bmiPercentileRow">下から %1$.0f パーセンタイル</string>
     <string name="bmiHistogramDescription">%1$s %2$sのBMI分布。BMI %3$s は %4$s。</string>
-    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の5〜95パーセンタイル。欧州: Eurostat EU-SILC 2025 の4区分で，身長・体重は本人の申告のため実測より BMI が低めに出やすい。百分位は各区分の中で一様に分布すると見なした近似。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
+    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の公開データを調査の重みを付けて集計（BMI 1 刻みの区分）。百分位は各区分の中で一様に分布すると見なした近似。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
     <string name="bmiObesityClassRef">肥満度分類・標準体重（日本肥満学会，厚生労働省 健康ネット）</string>
     <string name="bmiDistributionRef">令和5年国民健康・栄養調査 第16表 BMIの分布 (e-Stat)</string>
     <string name="bmiPercentileBelow">下から %1$.0f パーセンタイル未満</string>

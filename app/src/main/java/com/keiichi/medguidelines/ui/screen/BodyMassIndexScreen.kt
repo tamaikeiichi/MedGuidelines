@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.keiichi.medguidelines.R
 import com.keiichi.medguidelines.data.BmiCumulativeDistribution
+import com.keiichi.medguidelines.data.BodySizeSpecs
 import com.keiichi.medguidelines.data.BmiPercentile
 import com.keiichi.medguidelines.data.BmiReference
 import com.keiichi.medguidelines.data.percentileOf
@@ -71,6 +72,8 @@ import com.keiichi.medguidelines.data.ObesityClass
 import com.keiichi.medguidelines.data.calculateBodyMassIndex
 import com.keiichi.medguidelines.data.obesityClassOf
 import com.keiichi.medguidelines.ui.component.InputValue
+import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
+import com.keiichi.medguidelines.ui.component.LabScanItem
 import com.keiichi.medguidelines.ui.component.MedGuidelinesCard
 import com.keiichi.medguidelines.ui.component.MedGuidelinesFlowRow
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
@@ -88,7 +91,7 @@ fun BodyMassIndexScreen(navController: NavController) {
     val weight = remember { mutableDoubleStateOf(60.0) }
     var isFemale by remember { mutableStateOf(false) }
     val result = calculateBodyMassIndex(height = height.doubleValue, weight = weight.doubleValue)
-    // 一番上の分布は端末の地域で決める（日本→日本，欧州→EU，それ以外→米国）
+    // 一番上の分布は端末の地域で決める（日本→日本，それ以外→米国）
     val locale = LocalConfiguration.current.locales[0]
     val references = remember(locale) { BmiReference.orderFor(locale) }
 
@@ -103,7 +106,7 @@ fun BodyMassIndexScreen(navController: NavController) {
                         TextAndUrl(R.string.bmiObesityClassRef, R.string.bmiObesityClassUrl),
                         TextAndUrl(R.string.bmiDistributionRef, R.string.bmiDistributionUrl),
                         TextAndUrl(R.string.bmiUsDistributionRef, R.string.bmiUsDistributionUrl),
-                        TextAndUrl(R.string.bmiEuDistributionRef, R.string.bmiEuDistributionUrl)
+                        TextAndUrl(R.string.bmiUsDataRef, R.string.bmiUsDataUrl)
                     ),
                     helpMessageResId = R.string.bmiHelp
                 )
@@ -121,6 +124,19 @@ fun BodyMassIndexScreen(navController: NavController) {
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
             ) {
+                LabPhotoScanCard(
+                    specs = BodySizeSpecs.ALL,
+                    items = listOf(
+                        LabScanItem(BodySizeSpecs.HEIGHT, stringResource(R.string.bodyHeight), "cm"),
+                        LabScanItem(BodySizeSpecs.WEIGHT, stringResource(R.string.bodyWeight), "kg"),
+                    ),
+                    description = R.string.labScanDescriptionBmi,
+                    button = R.string.labScanButtonBmi,
+                    unreadableMessage = R.string.labScanUnreadableBmi,
+                ) { found ->
+                    found[BodySizeSpecs.HEIGHT]?.let { height.doubleValue = it.value }
+                    found[BodySizeSpecs.WEIGHT]?.let { weight.doubleValue = it.value }
+                }
                 SexToggle(isFemale = isFemale, onChange = { isFemale = it })
                 MedGuidelinesCard {
                     MedGuidelinesFlowRow {
@@ -371,11 +387,11 @@ private fun BmiDistributionCard(reference: BmiReference, bmi: Double, isFemale: 
     }
 }
 
-/** 3つの分布で横軸をそろえ，見比べられるようにする */
+/** 分布どうしで横軸をそろえ，見比べられるようにする */
 private const val AXIS_MIN = 15f
-private const val AXIS_MAX = 45f
+private const val AXIS_MAX = 50f
 
-/** 3つの分布で縦軸（BMI 1 あたりの割合）もそろえる。日本の女性の最も高い区分（12.8%）が入る高さ */
+/** 分布どうしで縦軸（BMI 1 あたりの割合）もそろえる。日本の女性の最も高い区分（12.8%）が入る高さ */
 private const val MAX_DENSITY = 0.13f
 
 /**
@@ -492,7 +508,7 @@ private fun BmiHistogram(
             strokeWidth = 1.dp.toPx()
         )
 
-        listOf(15, 18.5, 25, 30, 35, 40, 45).forEach { tick ->
+        listOf(15, 18.5, 25, 30, 35, 40, 45, 50).forEach { tick ->
             drawAxisLabel(textMeasurer, tick.toString(), xOf(tick.toFloat()), plotBottom, labelStyle)
         }
 

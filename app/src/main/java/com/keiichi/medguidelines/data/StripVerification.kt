@@ -26,6 +26,8 @@ object StripVerification {
             val text = LabRowExtractor.normalize(row.text)
             row in chosen || specs.any { it.looseLabel.containsMatchIn(text) } || unlabeled.matches(text)
         }
+        // 手書きのメモは OCR が 1 字も読めない行もある。行の少ない写真なら、全部を MedGemma に見せる
+        if (specs.any { it.handwritten } && rows.size <= max) return rows
         if (related.size <= max) return related
         val keep = chosen.toMutableSet()
         for (row in related) {
@@ -39,6 +41,7 @@ object StripVerification {
         val items = specs.distinctBy { it.key }
         return buildString {
             appendLine("This image shows $stripCount strips numbered #1 to #$stripCount (the number is on the left). Each strip is one row cut from a lab report (may be Japanese or English).")
+            if (specs.any { it.handwritten }) appendLine("The values may be handwritten. Read each digit carefully, and write NA if a digit is unclear. Do not calculate or guess.")
             appendLine("Find these items. Write NA if absent.")
             items.forEach { appendLine("${it.key} = ${it.description}") }
             appendLine("Reply with exactly these ${items.size} lines and nothing else, copying the value and unit exactly as printed in the image:")
@@ -60,6 +63,13 @@ object StripVerification {
     fun canFill(value: FoundValue, specs: List<LabItemSpec>): Boolean =
         printedInRow(value) &&
             (unlabeled.matches(value.label) || specs.any { LabRowExtractor.isRowOf(value.label, it) })
+
+    /**
+     * 手書きの項目で、OCR が数字を読めなかった行の MedGemma の値を「確認が必要」として使ってよいか。
+     * その行に、この項目の名前があること。
+     */
+    fun canSuggest(value: FoundValue, specs: List<LabItemSpec>): Boolean =
+        specs.any { it.handwritten && LabRowExtractor.isRowOf(value.label, it) }
 
     /** MedGemma の答えを、ストリップの番号から元の行に結び付け、単位をそろえて値にする。 */
     fun interpret(modelOutput: String, stripRows: List<OcrRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {

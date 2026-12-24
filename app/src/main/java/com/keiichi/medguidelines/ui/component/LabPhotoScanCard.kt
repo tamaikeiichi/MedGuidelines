@@ -92,6 +92,8 @@ fun LabPhotoScanCard(
     specs: List<LabItemSpec>,
     items: List<LabScanItem>,
     @StringRes description: Int,
+    @StringRes button: Int = R.string.labScanButton,
+    @StringRes unreadableMessage: Int = R.string.labScanUnreadable,
     /** 読めた項目（キーは [LabItemSpec.key]）。[FoundValue.value] は画面で使う単位にそろえた値 */
     onFound: (Map<String, FoundValue>) -> Unit,
 ) {
@@ -101,7 +103,7 @@ fun LabPhotoScanCard(
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     val medGemma = rememberMedGemmaInstall()
 
-    val unreadable = stringResource(R.string.labScanUnreadable)
+    val unreadable = stringResource(unreadableMessage)
     val failed = stringResource(R.string.labScanFailed)
 
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
@@ -177,7 +179,7 @@ fun LabPhotoScanCard(
                 ) {
                     Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.labScanButton))
+                    Text(stringResource(button))
                 }
                 if (state == ScanState.Running) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,12 +252,25 @@ internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, che
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items.forEach { item ->
                 val v = result.found[item.key] ?: return@forEach
-                val confirmed = !checking && (item.key in result.fromMedGemma || result.checks[item.key] == Check.Confirmed)
+                val confirmed = !checking && (item.key in result.fromMedGemma && !v.uncertain || result.checks[item.key] == Check.Confirmed)
                 Text(
                     "${item.name} ${fmt(v.value)}" + (if (item.unit.isEmpty()) "" else " ${item.unit}") + (if (confirmed) " ✓" else ""),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorOf[item.key] ?: Color.Unspecified,
                     fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        // 手書きで、読みがそろわなかった値
+        items.forEach { item ->
+            val v = result.found[item.key] ?: return@forEach
+            if (!checking && v.uncertain && result.checks[item.key] != Check.Confirmed) {
+                Text(
+                    "⚠ ${item.name}: " + stringResource(R.string.labScanUncertain),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = warnColor,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -322,6 +337,7 @@ private fun StripImage(result: LabScanResult, strip: Bitmap, colorOf: Map<String
                     if (checking) return@forEach
                     val check = result.checks[key]
                     val (mark, color) = when {
+                        v.uncertain && check != Check.Confirmed -> "!" to warnColor
                         key in result.fromMedGemma || check == Check.Confirmed -> "✓" to okColor
                         check is Check.Different -> "!" to warnColor
                         else -> return@forEach

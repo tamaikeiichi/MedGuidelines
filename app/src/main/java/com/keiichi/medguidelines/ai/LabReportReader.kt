@@ -18,6 +18,8 @@ import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.keiichi.medguidelines.data.Box
 import com.keiichi.medguidelines.data.FoundValue
+import com.keiichi.medguidelines.data.HandwritingRegion
+import com.keiichi.medguidelines.data.HandwrittenVote
 import com.keiichi.medguidelines.data.LabItemSpec
 import com.keiichi.medguidelines.data.LabRowExtractor
 import com.keiichi.medguidelines.data.OcrRow
@@ -62,6 +64,8 @@ data class LabScanResult(
     val stripLarge: Bitmap? = null,
     /** 静脈血と書かれた血液ガスの用紙だった */
     val venous: Boolean = false,
+    /** 手書き用の読み（デバッグ版で保存する） */
+    val handwritingReadings: Map<String, List<String>> = emptyMap(),
 ) {
     /** 画面で使う単位にそろえた値 */
     val values: Map<String, Double> get() = found.mapValues { it.value.value }
@@ -97,6 +101,7 @@ object LabReportReader {
     suspend fun read(context: Context, photo: Uri, specs: List<LabItemSpec>): LabScanResult =
         withContext(Dispatchers.Default) {
             val bitmap = LabPhotoLoader.load(context, photo, OCR_MAX_SIDE)
+            val handwritten = specs.any { it.handwritten }
 
             val start = SystemClock.elapsedRealtime()
             // パソコンの画面を撮った写真は、原寸のままだと縞模様（モアレ）で小数点や「-」が消える。
@@ -111,8 +116,18 @@ object LabReportReader {
             }
             val words = texts.map { words(it.text, it.scale) }
             val angle = medianAngle(texts.map { it.text })
-            val rows = LabRowExtractor.mergeReadings(words, angle)
-            val byRules = LabRowExtractor.extractMerged(rows, specs)
+            val rows = LabRowExtractor.mergeReadings(words, angle, handwritten)
+            val byOcr = LabRowExtractor.extractMerged(rows, specs)
+            val regions = specs.filter { it.handwritten }.map { it.key }.distinct()
+                .mapNotNull { key -> HandwritingRegion.find(rows, key, specs)?.let { key to it } }.toMap()
+            // モデルが動かない端末でも、ふつうの OCR の値は使えるようにする
+            val handwriting = runCatching { regions.mapValues { (_, region) -> HandwrittenNumberReader.read(context, bitmap, region) } }
+                .onFailure { Log.w(TAG, "handwriting failed", it) }.getOrDefault(emptyMap())
+            val byRules = byOcr + handwriting.mapNotNull { (key, readings) ->
+                val region = regions.getValue(key)
+                val vote = HandwrittenVote.decide(readings, specs.first { it.key == key })
+                HandwrittenVote.combine(byOcr[key], vote, region, LabRowExtractor.normalize(region.row.best(specs).text))?.let { key to it }
+            }
             Log.d(TAG, "ocr ${SystemClock.elapsedRealtime() - start}ms, ${rows.size} rows")
 
             val allRows = rows.map { it.best(specs) }
@@ -121,7 +136,8 @@ object LabReportReader {
             val stripRows = StripVerification.candidateRows(allRows, chosenRows, specs)
             val page = allRows.map { it.box }.reduceOrNull(Box::union)
             val textHeight = medianHeight(words.flatten())
-            fun strip(scale: Float) = buildStrip(bitmap, stripRows, page, textHeight, scale) { slopes[it.box] ?: 0f }
+            val regionOf = regions.values.associateBy { it.row.box }
+            fun strip(scale: Float) = buildStrip(bitmap, stripRows, page, textHeight, scale, handwritten, regionOf) { slopes[it.box] ?: 0f }
             val (strip, rects) = strip(1f)
             // 拡大して見る画像。GPU で描ける大きさ（4096）を超えないようにする
             val largeScale = strip?.let { minOf(2f, 4096f / maxOf(it.width, it.height)) } ?: 1f
@@ -135,6 +151,7 @@ object LabReportReader {
                 stripRows = stripRows,
                 stripRects = rects,
                 medGemmaAvailable = strip != null && MedGemmaLabReader.findModel(context) != null,
+                handwritingReadings = handwriting,
                 ocrReadings = texts.zip(words) { t, w -> t.name to LabRowExtractor.groupRows(w, angle) }.toMap(),
             )
         }
@@ -160,6 +177,9 @@ object LabReportReader {
                 // （実機で、関係ない行から「43」を作って答えたことがある）
                 rule == null && mg != null && StripVerification.canFill(mg, specs.filter { it.key == key }) ->
                     filled[key] = mg.copy(box = stripRectOf(first.stripRows, first.stripRects, mg.box) ?: mg.box)
+                // 手書きの数字は OCR が読めないことが多い。MedGemma の値を、確認を促して使う
+                rule == null && mg != null && StripVerification.canSuggest(mg, specs.filter { it.key == key }) ->
+                    filled[key] = mg.copy(box = stripRectOf(first.stripRows, first.stripRects, mg.box) ?: mg.box, uncertain = true)
                 rule == null -> Unit
                 mg == null -> checks[key] = Check.NotFound
                 // 行の番号は MedGemma がよく取り違える（実機で pO2 と pCO2）ので、値で照らし合わせる
@@ -186,7 +206,9 @@ object LabReportReader {
     /** 行を写真から傾きに沿って切り出し、高さをそろえて縦に並べる。左に #番号 を書く。 */
     private fun buildStrip(
         photo: Bitmap, rows: List<OcrRow>, page: Box?, textHeight: Float,
-        /** 画像の大きさの倍率。返す位置は倍率 1 のときのもの */ scale: Float, slopeOf: (OcrRow) -> Float,
+        /** 画像の大きさの倍率。返す位置は倍率 1 のときのもの */ scale: Float,
+        /** 手書きの大きな字が切れないように、行の語がすべて入る高さで切り出す */ wholeWords: Boolean,
+        /** 手書きの値の場所（行の位置から引く） */ regionOf: Map<Box, HandwritingRegion>, slopeOf: (OcrRow) -> Float,
     ): Pair<Bitmap?, List<Box>> {
         if (rows.isEmpty() || page == null) return null to emptyList()
         // 横は用紙の文字のある範囲いっぱいに切り出す。OCR が項目名を落とした行（「88.0 mmHg」だけ）でも、
@@ -202,7 +224,16 @@ object LabReportReader {
         val crops = rows.map { row ->
             val slope = slopeOf(row)
             val ys = row.words.map { it.box.centerY - slope * (it.box.centerX - row.box.centerX) }.sorted()
-            Band(slope, row.box.centerX, ys[ys.size / 2], textHeight * 1.7f)
+            if (wholeWords) {
+                fun offset(w: OcrWord) = slope * (w.box.centerX - row.box.centerX)
+                val region = regionOf[row.box]
+                val regionY = region?.let { it.centerY + slope * (row.box.centerX - it.centerX) } ?: 0f
+                val top = minOf(row.words.minOf { it.box.top - offset(it) }, region?.let { regionY + it.top } ?: Float.MAX_VALUE)
+                val bottom = maxOf(row.words.maxOf { it.box.bottom - offset(it) }, region?.let { regionY + it.bottom * 0.7f } ?: 0f)
+                Band(slope, row.box.centerX, (top + bottom) / 2, maxOf(textHeight * 1.7f, (bottom - top) * 1.25f))
+            } else {
+                Band(slope, row.box.centerX, ys[ys.size / 2], textHeight * 1.7f)
+            }
         }
         val widths = crops.map { (it.width() * STRIP_ROW_HEIGHT / it.height()).toInt().coerceAtLeast(1) }
         val width = STRIP_NUMBER_WIDTH + widths.max()

@@ -57,6 +57,7 @@ object LabScanDebugStore {
                         .put("unit", v.unit ?: JSONObject.NULL)
                         .put("upperLimit", v.upperLimit ?: JSONObject.NULL)
                         .put("label", v.label)
+                        .put("uncertain", v.uncertain)
                 )
             }
             val checks = JSONObject()
@@ -74,6 +75,7 @@ object LabScanDebugStore {
                 .put("missing", JSONArray(specKeys.filter { it !in result.found }))
                 .put("found", found)
                 .put("venous", result.venous)
+                .put("handwriting", JSONObject(result.handwritingReadings.mapValues { JSONArray(it.value) }))
                 .put("medGemmaAvailable", result.medGemmaAvailable)
                 .put("checks", checks)
                 .put("fromMedGemma", JSONArray(result.fromMedGemma.toList()))

@@ -34,6 +34,15 @@ class LabItemSpec(
     val notOnSheetWith: Regex? = null,
     /** 必ず小数で印刷される項目（BE）。どの読みにも小数点が無ければ読まない */
     val alwaysDecimal: Boolean = false,
+    /**
+     * 手書きで記入されることが多い項目（身長・体重）。読みの過半数がそろったときだけ使い、
+     * MedGemma だけが読めた値も「確認が必要」として使う。
+     */
+    val handwritten: Boolean = false,
+    /** 値を探す前に、行の文字を直す */
+    val prepare: ((String) -> String)? = null,
+    /** 項目名と値の間にこれがあれば、値はその項目のもの */
+    val stopAt: Regex? = null,
 )
 
 object LabItemSpecs {

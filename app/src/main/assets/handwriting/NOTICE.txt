@@ -1,0 +1,7 @@
+digits.onnx is derived from PP-OCRv5_mobile_rec (PaddleOCR, PaddlePaddle Authors),
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx
+licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Modified: the final layer was reduced from 18,385 classes to 12
+(CTC blank, 0-9 and "."), and the final softmax was removed.
+Rebuild with tools/build-handwriting-model.py.

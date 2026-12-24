@@ -60,6 +60,8 @@ data class FoundValue(
     val venous: Boolean = false,
     /** 小数点が読めていたか（「38」は「3.8」の小数点が落ちたものかもしれない） */
     val hasDecimalPoint: Boolean = true,
+    /** 1 通りの読みでしか読めなかった（手書きの項目だけ）。画面で確認を促す */
+    val uncertain: Boolean = false,
 )
 
 /**
@@ -100,8 +102,12 @@ object LabRowExtractor {
      *
      * 画面や用紙を斜めから撮ると、行の傾きは上と下で違う（実際の写真で、上の行は右上がり、下の行は右下がりだった）。
      * そこで、傾きが縦の位置に比例して変わるとみなし、語が最もはっきり行に分かれる傾きを探す。
+     *
+     * [handwritten]: 手書きの大きな字は印刷の行から上下にずれるので、大きな字ほどゆるく同じ行とみなす。
      */
-    fun mergeReadings(readings: List<List<OcrWord>>, angleDegrees: Float = 0f): List<MergedRow> {
+    fun mergeReadings(
+        readings: List<List<OcrWord>>, angleDegrees: Float = 0f, handwritten: Boolean = false,
+    ): List<MergedRow> {
         val words = readings.flatMapIndexed { i, list -> list.filter { it.text.isNotBlank() }.map { i to it } }
         if (words.isEmpty()) return emptyList()
         val all = words.map { it.second }
@@ -113,7 +119,9 @@ object LabRowExtractor {
         for (w in words.sortedBy { skew.rowY(it.second.box) }) {
             val y = skew.rowY(w.second.box)
             val last = clusters.lastOrNull()
-            if (last != null && y - last.y <= 0.45f * textHeight) {
+            val height = if (!handwritten || last == null) textHeight else
+                maxOf(textHeight, w.second.box.height, last.members.maxOf { it.second.box.height }).coerceAtMost(3 * textHeight)
+            if (last != null && y - last.y <= (if (handwritten) 0.6f else 0.45f) * height) {
                 last.members += w
                 last.y += (y - last.y) / last.members.size
             } else {
@@ -196,7 +204,7 @@ object LabRowExtractor {
     // 数値の後ろの H / L などの印は飛ばし、知っている単位だけを取る
     private val unitAfter = Regex(
         // OCR は「mmol/ L」「mmol / L」のように空白を入れたり、「mmal/L」と読んだりすることがある
-        """^\s*(?:[HLhl*↑↓]\s*)?((?:mg|g|[uµμ]mol|mm[oa0]l|meq)\s*/\s*(?:dl|l)\b|mmhg\b|kpa\b|torr\b|%)""",
+        """^\s*(?:[HLhl*↑↓]\s*)?((?:mg|g|[uµμ]mol|mm[oa0]l|meq)\s*/\s*(?:dl|l)\b|mmhg\b|kpa\b|torr\b|%|cm\b|kg\b(?!\s*/)|lbs?\b)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -213,19 +221,52 @@ object LabRowExtractor {
 
     /** 何通りかの読みを合わせた行から各項目を探す。値は読みの多数決で決める。 */
     fun extractMerged(rows: List<MergedRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {
-        val texts = rows.map { row -> row.readings.map { r -> r?.let { normalize(it.text) } } }
+        val plainTexts = rows.map { row -> row.readings.map { r -> r?.let { normalize(it.text) } } }
         val venous = isVenous(rows)
         val found = linkedMapOf<String, FoundValue>()
         for (spec in specs) {
             if (spec.key in found) continue
-            if (spec.notOnSheetWith != null && texts.any { t -> t.any { it != null && spec.notOnSheetWith.containsMatchIn(it) } }) continue
+            val texts = if (spec.prepare == null) plainTexts else plainTexts.map { row -> row.map { it?.let(spec.prepare) } }
+            if (spec.notOnSheetWith != null && plainTexts.any { t -> t.any { it != null && spec.notOnSheetWith.containsMatchIn(it) } }) continue
             for ((row, rowTexts) in rows.zip(texts)) {
                 val value = vote(candidates(row, joinBrokenDecimals(rowTexts, spec), spec), spec) ?: continue
                 found[spec.key] = value.copy(box = row.box, venous = venous)
                 break
             }
+            if (spec.handwritten && spec.key !in found) underHeader(rows, spec)?.let { found[spec.key] = it }
         }
         return found
+    }
+
+    private val onlyValue = Regex("""^[^\p{L}\d]*\d+(?:\.\d+)?\s*(?:cm|m|kg)?[^\p{L}\d]*$""", RegexOption.IGNORE_CASE)
+
+    /**
+     * 項目名の下に値がある表（「身長 体重 BMI」の行の下に「165.2 60.3 22.1」）。
+     * 見出しの行に数字が無く、ほかの見出し（[LabItemSpec.stopAt]）も並んでいるときだけ使う。
+     */
+    private fun underHeader(rows: List<MergedRow>, spec: LabItemSpec): FoundValue? {
+        val stopAt = spec.stopAt ?: return null
+        val byRow = mutableMapOf<MergedRow, MutableList<FoundValue>>()
+        for ((h, header) in rows.withIndex()) {
+            // 英語の OCR は日本語の見出しを読めないので、見出しは読めた読みのものをどの読みにも使う
+            val words = header.readings.filterNotNull().firstOrNull { r ->
+                val text = normalize(r.text)
+                text.none { it.isDigit() } && labelIn(text, spec) != null && stopAt.containsMatchIn(text)
+            }?.words ?: continue
+            val label = words.singleOrNull { isRowOf(it.text, spec) && !stopAt.containsMatchIn(normalize(it.text)) } ?: continue
+            for (row in rows.drop(h + 1).take(3)) {
+                if (row.box.centerY - header.box.centerY > 6 * label.box.height) break
+                for (reading in row.readings.filterNotNull()) {
+                    val cell = reading.words.filter { w -> words.minBy { kotlin.math.abs(it.box.centerX - w.box.centerX) } === label }
+                    if (cell.isEmpty()) continue
+                    val text = normalize(cell.joinToString(" ") { it.text }).let { spec.prepare?.invoke(it) ?: it }
+                    if (!onlyValue.matches(text)) continue
+                    findIn("${normalize(label.text)} $text", spec)?.let { byRow.getOrPut(row) { mutableListOf() } += it }
+                }
+                byRow[row]?.let { return vote(it, spec)?.copy(box = row.box) }
+            }
+        }
+        return null
     }
 
     private val brokenDecimal = Regex("""(?<![\d.])(\d{1,3})\s(\d{1,2})(?=\s*m?(?:n?g|mol)\b)""", RegexOption.IGNORE_CASE)
@@ -282,16 +323,27 @@ object LabRowExtractor {
                 // ほかの読みで分かった項目名の、右にある語だけを使う
                 labelRight == null -> null
                 else -> {
-                    val rest = row.readings[i]!!.words.filter { it.box.centerX > labelRight }
+                    val end = stopLeft(row.readings[donor]!!, labelRight, spec)
+                    val rest = row.readings[i]!!.words.filter { it.box.centerX > labelRight && it.box.centerX < end }
                     val name = labels[donor]!!.name
-                    if (rest.isEmpty()) null else findIn("$name " + normalize(rest.joinToString(" ") { it.text }), spec)
+                    if (rest.isEmpty()) null else findIn(
+                        "$name " + normalize(rest.joinToString(" ") { it.text }).let { spec.prepare?.invoke(it) ?: it }, spec
+                    )
                 }
             }
         }
     }
 
+    /** 項目名より右で、次の項目（[LabItemSpec.stopAt]）が始まる位置 */
+    private fun stopLeft(row: OcrRow, labelRight: Float, spec: LabItemSpec): Float {
+        val stopAt = spec.stopAt ?: return Float.MAX_VALUE
+        val right = row.words.filter { it.box.centerX > labelRight }
+        val n = (1..right.size).firstOrNull { n -> stopAt.containsMatchIn(normalize(right.take(n).joinToString(" ") { it.text })) }
+        return n?.let { right[it - 1].box.left } ?: Float.MAX_VALUE
+    }
+
     /** 項目名（の終わり）が入っている語 */
-    private fun labelWord(row: OcrRow, spec: LabItemSpec): OcrWord? =
+    internal fun labelWord(row: OcrRow, spec: LabItemSpec): OcrWord? =
         (1..row.words.size)
             .firstOrNull { n -> labelIn(normalize(row.words.take(n).joinToString(" ") { it.text }), spec) != null }
             ?.let { row.words[it - 1] }
@@ -319,11 +371,14 @@ object LabRowExtractor {
         val top = votes.values.max()
         val winner = votes.filterValues { it == top }.keys.singleOrNull() ?: return null
         val group = groups.getValue(winner)
+        // 手書きは読みが割れやすい。過半数がそろわなければ読まない
+        if (spec.handwritten && top * 2 <= candidates.size) return null
         if (spec.alwaysDecimal && group.none { it.hasDecimalPoint }) return null
         // 単位や基準範囲は、読めたもののうち最も多いもの
         return group.first().copy(
             unit = mostCommon(group.map { it.unit }),
             upperLimit = mostCommon(group.map { it.upperLimit }) ?: mostCommon(candidates.map { it.upperLimit }),
+            uncertain = spec.handwritten && top == 1,
         )
     }
 
@@ -381,6 +436,9 @@ object LabRowExtractor {
             if (brokenDecimalAfter.containsMatchIn(text.substring(end))) continue
             // 結果が空欄で、右の段の別の項目の値まで進んでしまった
             if (otherItem.containsMatchIn(text.substring(m.range.last + 1, end).replace(spec.label, " "))) continue
+            if (spec.stopAt?.containsMatchIn(text.substring(m.range.last + 1, end)) == true) continue
+            // 手書きで読めなかった数字（?）を飛ばして、その先の数値を拾わない
+            if (spec.handwritten && '?' in text.substring(m.range.last + 1, end)) continue
             val unit = unitAfterValue ?: skipped
             if (spec.requireUnit && unit == null) continue
             if (spec.unitPattern != null && unit != null && !spec.unitPattern.containsMatchIn(unit)) continue

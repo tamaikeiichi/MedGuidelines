@@ -67,7 +67,7 @@ fun calculateBodyMassIndex(height: Double, weight: Double): BodyMassIndexResult?
 /**
  * BMI の分布を「この BMI より小さい人の割合」の点の列で表す（累積分布）。
  * 点と点の間では一様に分布すると見なす。最初の点より下と最後の点より上は
- * 範囲が分からない区分（日本の「15未満」，米国の5パーセンタイル未満など）。
+ * 範囲が分からない区分（日本の「15未満」，米国の「45以上」など）。
  */
 data class BmiCumulativeDistribution(val points: List<Pair<Double, Double>>) {
     init {
@@ -146,10 +146,16 @@ enum class BmiReference {
             else -> UNITED_STATES
         }
 
-        /** 一番上を locale で決め，残りは 日本・米国・欧州 の順 */
+        /**
+         * 画面に出す分布。欧州は4区分しかなく粗いので，いまは出していない。
+         * 戻すときは EUROPE を加え，画面の参考文献と bmiDistributionNote にも出典を戻す
+         */
+        private val shown = listOf(JAPAN, UNITED_STATES)
+
+        /** 一番上を locale で決め，残りは 日本・米国 の順。出していない分布の地域では米国を一番上にする */
         fun orderFor(locale: Locale): List<BmiReference> {
-            val top = topFor(locale)
-            return listOf(top) + entries.filter { it != top }
+            val top = topFor(locale).takeIf { it in shown } ?: UNITED_STATES
+            return listOf(top) + shown.filter { it != top }
         }
 
         // 令和5年国民健康・栄養調査 第16表 BMIの分布（15歳以上，妊婦除外，実測）
@@ -165,13 +171,23 @@ enum class BmiReference {
         )
 
         // NHANES 2021年8月–2023年8月，20歳以上，妊婦除外，実測
-        // Fryar CD, et al. Vital Health Stat 3(50), 2025. Table 10 の 5, 10, 15, 25, 50, 75, 85, 90, 95 パーセンタイル
-        private val usPercentiles = listOf(0.05, 0.10, 0.15, 0.25, 0.50, 0.75, 0.85, 0.90, 0.95)
-        private val usMale = BmiCumulativeDistribution(
-            listOf(20.9, 22.3, 23.4, 24.9, 28.2, 32.6, 35.1, 37.8, 42.1).zip(usPercentiles)
+        // CDC/NCHS の公開データ（DEMO_L，BMX_L）を，診察の重み（WTMEC2YR）を付けて BMI 1 刻みに集計した割合（%）。
+        // 区分は「18未満」，18-19，…，44-45，「45以上」。人数（男性 2,680，女性 3,249）は
+        // Fryar CD, et al. Vital Health Stat 3(50), 2025. Table 10 と一致し，百分位の差は 0.1 以内
+        private val usEdges = (18..45).map { it.toDouble() }
+        private val usMale = cumulativeFromCounts(
+            usEdges,
+            listOf(
+                0.80, 0.78, 1.88, 1.59, 2.97, 4.27, 5.05, 7.70, 7.58, 7.37, 8.34, 6.26, 6.21, 5.63, 5.01,
+                5.14, 4.36, 3.42, 2.95, 1.60, 1.25, 1.93, 1.25, 0.70, 0.84, 0.86, 0.33, 0.91, 3.02
+            )
         )
-        private val usFemale = BmiCumulativeDistribution(
-            listOf(19.7, 21.5, 22.4, 24.1, 28.3, 34.4, 38.4, 40.9, 44.9).zip(usPercentiles)
+        private val usFemale = cumulativeFromCounts(
+            usEdges,
+            listOf(
+                1.30, 1.51, 2.87, 2.26, 4.28, 5.51, 6.28, 6.08, 6.35, 5.78, 5.76, 5.46, 5.26, 4.49, 4.01,
+                2.90, 3.37, 2.89, 3.07, 2.26, 2.31, 2.24, 1.68, 2.10, 1.69, 1.55, 0.97, 0.69, 5.08
+            )
         )
 
         // Eurostat ilc_hch10（EU-SILC），EU27（2020年以降），2025年，18歳以上，聞き取り調査（自己申告）
