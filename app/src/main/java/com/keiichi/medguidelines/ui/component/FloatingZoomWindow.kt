@@ -35,10 +35,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.motionEventSpy
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -64,8 +66,8 @@ private const val DOUBLE_TAP_ZOOM = 3f
 
 /**
  * 画面の上に浮かぶウィンドウ。下の画面はそのままスクロールや入力ができる。
- * 上の帯をドラッグすると動き、中身（[content]、縦横比 [aspectRatio]）はピンチで拡大、ドラッグで移動、
- * ダブルタップで拡大と元の大きさを切り替えられる。
+ * 上の帯か、拡大していない中身（[content]、縦横比 [aspectRatio]）をドラッグすると動く。
+ * 中身はピンチで拡大し、拡大中のドラッグは中身のほうを動かす。ダブルタップで拡大と元の大きさを切り替えられる。
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -109,10 +111,14 @@ fun FloatingZoomWindow(
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
         ) {
+            // ウィンドウごと動くので、ウィンドウの中の座標ではなく画面の座標（raw）で動いた量を測る
+            val drag = remember { WindowDrag() }
+            // 端で止まった分を持ち越さない
+            fun endDrag() {
+                if (position != null) position = positionProvider.shown
+            }
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // ウィンドウごと動くので、ウィンドウの中の座標ではなく画面の座標（raw）で動いた量を測る
-                    val drag = remember { WindowDrag() }
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -120,9 +126,7 @@ fun FloatingZoomWindow(
                                 when (event.actionMasked) {
                                     MotionEvent.ACTION_DOWN -> drag.start(event, positionProvider.shown)
                                     MotionEvent.ACTION_MOVE -> position = drag.positionAt(event)
-                                    // 端で止まった分を持ち越さない
-                                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                                        if (position != null) position = positionProvider.shown
+                                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endDrag()
                                 }
                                 true
                             }
@@ -136,7 +140,27 @@ fun FloatingZoomWindow(
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.labScanCloseImage))
                     }
                 }
-                ZoomArea(aspectRatio, Modifier.fillMaxWidth().height(height), content)
+                val touchSlop = LocalViewConfiguration.current.touchSlop
+                ZoomArea(
+                    aspectRatio, Modifier.fillMaxWidth().height(height),
+                    onTouch = { event, zoomed ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                drag.start(event, positionProvider.shown)
+                                drag.allowed = !zoomed
+                            }
+                            // ピンチになったら、指を全部離すまでウィンドウは動かさない
+                            MotionEvent.ACTION_POINTER_DOWN -> {
+                                drag.allowed = false
+                                endDrag()
+                            }
+                            MotionEvent.ACTION_MOVE ->
+                                if (drag.allowed && drag.passed(event, touchSlop)) position = drag.positionAt(event)
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endDrag()
+                        }
+                    },
+                    content = content,
+                )
             }
         }
     }
@@ -145,18 +169,34 @@ fun FloatingZoomWindow(
 private class WindowDrag {
     private var touch = Offset.Zero
     private var window = IntOffset.Zero
+    private var moving = false
+    var allowed = true
 
     fun start(event: MotionEvent, windowPosition: IntOffset) {
         touch = Offset(event.rawX, event.rawY)
         window = windowPosition
+        moving = false
+    }
+
+    /** タップの小さなぶれ（[slop] 以下）では動かさない */
+    fun passed(event: MotionEvent, slop: Float): Boolean {
+        if (!moving) moving = (Offset(event.rawX, event.rawY) - touch).getDistance() > slop
+        return moving
     }
 
     fun positionAt(event: MotionEvent) =
         window + IntOffset((event.rawX - touch.x).roundToInt(), (event.rawY - touch.y).roundToInt())
 }
 
+/** [onTouch] には、触れた動きと、今拡大しているかを渡す */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun ZoomArea(aspectRatio: Float, modifier: Modifier, content: @Composable () -> Unit) {
+private fun ZoomArea(
+    aspectRatio: Float,
+    modifier: Modifier,
+    onTouch: (MotionEvent, zoomed: Boolean) -> Unit,
+    content: @Composable () -> Unit,
+) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) } // 中身の左上の位置
     var area by remember { mutableStateOf(Size.Zero) }
@@ -187,6 +227,7 @@ private fun ZoomArea(aspectRatio: Float, modifier: Modifier, content: @Composabl
             .semantics { set(ZoomKey, zoom) }
             .clipToBounds()
             .onSizeChanged { area = it.toSize() }
+            .motionEventSpy { onTouch(it, zoom > 1.01f) }
             .pointerInput(aspectRatio) {
                 detectTransformGestures { centroid, move, change, _ -> zoomTo(zoom * change, centroid, move) }
             }

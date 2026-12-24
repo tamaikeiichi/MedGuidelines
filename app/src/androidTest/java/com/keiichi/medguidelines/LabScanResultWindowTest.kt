@@ -82,15 +82,41 @@ class LabScanResultWindowTest {
         compose.onNodeWithText(string(R.string.labScanOpenImage)).performClick()
         compose.onNodeWithTag("zoomArea").assertExists()
 
-        // 本物のタッチで帯を上へ動かす
-        val device = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val title = compose.onNodeWithText(string(R.string.labScanImageTitle), useUnmergedTree = true).fetchSemanticsNode()
-        val start = title.positionOnScreen + Offset(20f, 10f)
-        device.executeShellCommand("input swipe ${start.x.toInt()} ${start.y.toInt()} ${start.x.toInt()} ${start.y.toInt() - 600} 600").close()
+        // 帯をドラッグするとウィンドウが動く
+        val first = titlePosition()
+        swipeUp(first + Offset(20f, 10f), 600)
+        assertEquals(first.y - 600f, titlePosition().y, 30f)
+
+        // 拡大していない画像をドラッグしても動く
+        val second = titlePosition()
+        swipeUp(imageCenter(), 300)
+        assertEquals(second.y - 300f, titlePosition().y, 30f)
+
+        // 拡大中のドラッグは画像だけを動かす
+        compose.onNodeWithTag("zoomArea").performTouchInput { doubleClick(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        assertTrue(scale() > 1.5f)
+        val third = titlePosition()
+        swipeUp(imageCenter(), 100)
+        assertEquals(third.y, titlePosition().y, 1f)
+    }
+
+    private fun titlePosition() =
+        compose.onNodeWithText(string(R.string.labScanImageTitle), useUnmergedTree = true).fetchSemanticsNode().positionOnScreen
+
+    private fun imageCenter(): Offset {
+        val node = compose.onNodeWithTag("zoomArea").fetchSemanticsNode()
+        return node.positionOnScreen + Offset(node.size.width / 2f, node.size.height / 2f)
+    }
+
+    /** ウィンドウが動いても正しく追えるかを見るため、本物のタッチで動かす */
+    private fun swipeUp(from: Offset, distance: Int) {
+        val (x, y) = from.x.toInt() to from.y.toInt()
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("input swipe $x $y $x ${y - distance} 600").close()
         Thread.sleep(2500)
         compose.waitForIdle()
-        val moved = compose.onNodeWithText(string(R.string.labScanImageTitle), useUnmergedTree = true).fetchSemanticsNode().positionOnScreen
-        assertEquals(start.y - 10f - 600f, moved.y, 30f)
     }
 
     private fun scale() = compose.onNodeWithTag("zoomArea").fetchSemanticsNode()
