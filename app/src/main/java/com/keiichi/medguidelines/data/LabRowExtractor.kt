@@ -58,6 +58,8 @@ data class FoundValue(
     val upperLimit: Double? = null,
     /** 静脈血と書かれた用紙の値（pO₂ を PaO₂ の代わりにはできないので、画面で知らせる） */
     val venous: Boolean = false,
+    /** 小数点が読めていたか（「38」は「3.8」の小数点が落ちたものかもしれない） */
+    val hasDecimalPoint: Boolean = true,
 )
 
 /**
@@ -260,8 +262,18 @@ object LabRowExtractor {
             }
             if (excluded) return emptyList()
         }
-        val labelRow = row.readings[donor]!!
-        val labelRight = labelRight(labelRow, spec)
+        val labelWord = labelWord(row.readings[donor]!!, spec)
+        // 2 段組みの用紙では項目名が行の途中にもある。同じ場所をほかの読みがどう読んだかを見る
+        // （英語の OCR は「随時尿CRE」の「尿」を落として「CRE」だけにする）
+        if (spec.exclude != null && labelWord != null) {
+            val excluded = row.readings.any { r ->
+                val same = r?.words.orEmpty().filter { it.box.left < labelWord.box.right && it.box.right > labelWord.box.left }
+                val text = normalize(same.joinToString(" ") { it.text })
+                spec.exclude.containsMatchIn(text.substring(0, number.find(text)?.range?.first ?: text.length))
+            }
+            if (excluded) return emptyList()
+        }
+        val labelRight = labelWord?.takeIf { !number.containsMatchIn(normalize(it.text).substringAfterLabel(spec)) }?.box?.right
         return texts.mapIndexedNotNull { i, text ->
             when {
                 text == null -> null
@@ -278,14 +290,15 @@ object LabRowExtractor {
         }
     }
 
-    /** 項目名が終わる位置（写真の上での x）。項目名と値が 1 語につながっているときは null */
-    private fun labelRight(row: OcrRow, spec: LabItemSpec): Float? {
-        for (n in 1..row.words.size) {
-            val label = labelIn(normalize(row.words.take(n).joinToString(" ") { it.text }), spec) ?: continue
-            return row.words[n - 1].takeIf { !label.followedByNumber }?.box?.right
-        }
-        return null
-    }
+    /** 項目名（の終わり）が入っている語 */
+    private fun labelWord(row: OcrRow, spec: LabItemSpec): OcrWord? =
+        (1..row.words.size)
+            .firstOrNull { n -> labelIn(normalize(row.words.take(n).joinToString(" ") { it.text }), spec) != null }
+            ?.let { row.words[it - 1] }
+
+    /** 項目名の後ろの部分。項目名と値が 1 語につながっている（「UN8.5」）かを見るのに使う */
+    private fun String.substringAfterLabel(spec: LabItemSpec): String =
+        spec.label.findAll(this).lastOrNull()?.let { substring(it.range.last + 1) } ?: ""
 
     /**
      * 読みごとの値から 1 つに決める。OCR は小数点や「-」を落とすことはあっても、無いものを足すことはほとんどない。
@@ -306,6 +319,7 @@ object LabRowExtractor {
         val top = votes.values.max()
         val winner = votes.filterValues { it == top }.keys.singleOrNull() ?: return null
         val group = groups.getValue(winner)
+        if (spec.alwaysDecimal && group.none { it.hasDecimalPoint }) return null
         // 単位や基準範囲は、読めたもののうち最も多いもの
         return group.first().copy(
             unit = mostCommon(group.map { it.unit }),
@@ -328,13 +342,19 @@ object LabRowExtractor {
         return listOf(10.0, 100.0, 1000.0).any { kotlin.math.abs(b * it - a) < 1e-6 * maxOf(1.0, a) }
     }
 
-    private class Label(val name: String, val segmentStart: Int, val followedByNumber: Boolean)
+    /** 2 段組みの右の段によく並ぶ項目。項目名と値の間にこれがあれば、値はその項目のもの */
+    private val otherItem = Regex(
+        """(GFR|FIB-?4|尿(?!素窒素)|LDL|HDL|コレステ|中性脂肪|総蛋白|アルブミン|A/G|乳ビ|溶血|アミラーゼ|リパーゼ|HBs|HCV|HbA1c|血糖|\bAFP\b|\bCEA\b|\bCA19)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private class Label(val name: String, val segmentStart: Int)
 
     private fun labelIn(text: String, spec: LabItemSpec): Label? {
         for (m in spec.label.findAll(text)) {
             val (start, end) = segment(text, m.range)
             if (spec.exclude?.containsMatchIn(text.substring(start, end)) == true) continue
-            return Label(m.value.trim(), start, number.containsMatchIn(text.substring(m.range.last + 1)))
+            return Label(m.value.trim(), start)
         }
         return null
     }
@@ -359,6 +379,8 @@ object LabRowExtractor {
             if (spec.exclude?.containsMatchIn(text.substring(segmentStart, segmentEnd)) == true) continue
             val (printed, unitAfterValue, end) = firstValue(text, m.range.last + 1, spec.signed) ?: continue
             if (brokenDecimalAfter.containsMatchIn(text.substring(end))) continue
+            // 結果が空欄で、右の段の別の項目の値まで進んでしまった
+            if (otherItem.containsMatchIn(text.substring(m.range.last + 1, end).replace(spec.label, " "))) continue
             val unit = unitAfterValue ?: skipped
             if (spec.requireUnit && unit == null) continue
             if (spec.unitPattern != null && unit != null && !spec.unitPattern.containsMatchIn(unit)) continue
@@ -367,6 +389,7 @@ object LabRowExtractor {
             return FoundValue(
                 value, printed, unit, text.substring(segmentStart, segmentEnd).trim(), Box(0f, 0f, 0f, 0f),
                 upperLimit = upperLimitIn(text.substring(end)),
+                hasDecimalPoint = text.substring(0, end).takeLastWhile { it.isDigit() || it == '.' }.contains('.'),
             )
         }
         return null

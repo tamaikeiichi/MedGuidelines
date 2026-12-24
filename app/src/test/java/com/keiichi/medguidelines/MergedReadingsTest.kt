@@ -71,6 +71,31 @@ class MergedReadingsTest {
     }
 
     @Test
+    fun garbledEgfrUnitIsNotBaseExcess() {
+        assertNull(read(reading("好中球|51.6|% 39.7~70.6 eGFR 33.1 et Be 2"))["BE"])
+        // BE は必ず小数で印刷される。「3.8」の小数点が落ちた「38」かもしれない
+        assertNull(read(reading("BE(B)|-38|mmol/L"))["BE"])
+        assertEquals(-2.0, read(reading("BE(B)|-20|mmol/L"), reading("BE(B)|-2.0|mmol/L"))["BE"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun urineLabelInSecondColumnSeenByOneReadingOnly() {
+        // 英語の OCR が「随時尿CRE」の「尿」を落とした
+        val found = read(
+            reading("PDW|9.1|fL 9.6~15.2 随時尿CRE 21.04 mg/dL", "クレアチニン|0.92|mg/dL 0.65-1.07"),
+            reading("PDW|9.1|fL 9.6~15.2 CRE 21.04 mg/dL", "|0.92|mg/dL 0.65-1.07"),
+        )
+        assertEquals(0.92, found["CRE"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun blankResultDoesNotTakeValueFromSecondColumn() {
+        assertNull(read(reading("CRP||mg/dL eGFR 33.1"))["CRP"])
+        assertNull(read(reading("CRP||FIB-4index 3.21"))["CRP"])
+        assertEquals(18.2, read(reading("UN 尿素窒素|18.2|mg/dL 8-20 溶血 0"))["BUN"]!!.value, 1e-9)
+    }
+
+    @Test
     fun evenSplitIsNotRead() {
         assertNull(read(reading("LD|310|U/L"), reading("LD|370|U/L"))["LDH"])
     }

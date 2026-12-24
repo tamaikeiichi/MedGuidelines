@@ -32,6 +32,8 @@ class LabItemSpec(
     val skip: Regex? = null,
     /** 用紙のどこかにこれがあれば、この項目は読まない（血液ガスの用紙のイオン化 Ca） */
     val notOnSheetWith: Regex? = null,
+    /** 必ず小数で印刷される項目（BE）。どの読みにも小数点が無ければ読まない */
+    val alwaysDecimal: Boolean = false,
 )
 
 object LabItemSpecs {
@@ -210,10 +212,12 @@ object LabItemSpecs {
             key = "BE",
             description = "base excess (BE, BE(B), BEecf, ABE, SBE, cBase(Ecf)). It is often negative: copy the minus sign. NOT HCO3",
             // 「BE(B)」の括弧が C と読まれて「BECB)」になることがある
-            label = r("""(\b[AS]?BE(?=[^A-Za-z]|CB\)|ecf|act|vt|vv|$)|\bcBase|BASE\s*EXCESS|塩基過剰)"""),
+            // 大文字だけ。eGFR の単位「mL/分/1.73m^2」が「et Be」と読まれたことがある
+            label = r("""(\b(?-i:[AS]?BE)(?=[^A-Za-z]|CB\)|ecf|act|vt|vv|$)|\bcBase|BASE\s*EXCESS|塩基過剰)"""),
             unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
             plausible = -40.0..40.0,
             signed = true,
+            alwaysDecimal = true,
         ),
         po2,
         LabItemSpec(
