@@ -17,6 +17,7 @@ import com.keiichi.medguidelines.ui.screen.Chads2Screen
 import com.keiichi.medguidelines.ui.screen.ChildPughScreen
 import com.keiichi.medguidelines.ui.screen.CkdScreen
 import com.keiichi.medguidelines.ui.screen.CockcroftGaultScreen
+import com.keiichi.medguidelines.ui.screen.BodyMassIndexScreen
 import com.keiichi.medguidelines.ui.screen.ColorectalTNMScreen
 import com.keiichi.medguidelines.ui.screen.DateScreen
 import com.keiichi.medguidelines.ui.screen.DpcScreen
@@ -99,6 +100,7 @@ enum class ActionType {
     NAVIGATE_TO_MOAAS,
     NAVIGATE_TO_MELD,
     NAVIGATE_TO_COCKCROFT_GAULT,
+    NAVIGATE_TO_BODY_MASS_INDEX,
     NAVIGATE_TO_NASOPHARYNGEAL_TNM,
     NAVIGATE_TO_HYPOPHARYNGEAL_TNM,
     NAVIGATE_TO_OROPHARYNGEAL_TNM,
@@ -268,6 +270,13 @@ val itemsList = listOf(
             R.string.creatinine,
             R.string.kidney,
             R.string.cystatin
+        )),
+    ListItemData(R.string.bmiTitle, ActionType.NAVIGATE_TO_BODY_MASS_INDEX,
+        keywords = listOf(
+            R.string.bmiBodyMassIndexKeyword,
+            R.string.bmiObesityKeyword,
+            R.string.bodyWeight,
+            R.string.bodyHeight
         ))
 )
 
@@ -315,6 +324,7 @@ data class IndexScreenActions(
     val navigateToMoaas: () -> Unit,
     val navigateToMeld: () -> Unit,
     val navigateToCockcroftGault: () -> Unit,
+    val navigateToBodyMassIndex: () -> Unit,
     val navigateToNasopharyngealTNM: () -> Unit,
     val navigateToHypopharyngealTNM: () -> Unit,
     val navigateToOropharyngealTNM: () -> Unit,
@@ -372,6 +382,7 @@ fun rememberIndexScreenActions(navController: NavHostController): IndexScreenAct
         navigateToMoaas = {navController.navigate("MoaasScreen")},
         navigateToMeld = {navController.navigate("MeldScreen")},
         navigateToCockcroftGault = {navController.navigate("CockcroftGaultScreen")},
+        navigateToBodyMassIndex = {navController.navigate("BodyMassIndexScreen")},
         navigateToNasopharyngealTNM = {navController.navigate("NasopharyngealTNMScreen")},
         navigateToHypopharyngealTNM = {navController.navigate("HypopharyngealTNMScreen")},
         navigateToOropharyngealTNM = {navController.navigate("OropharyngealTNMScreen")},
@@ -435,6 +446,7 @@ fun getAppScreens(sofaViewModel: SofaViewModel): List<ScreenRoute> {
         ScreenRoute("MoaasScreen") { navController -> MoaasScreen(navController) },
         ScreenRoute("MeldScreen") { navController -> MeldScreen(navController) },
         ScreenRoute("CockcroftGaultScreen") { navController -> CockcroftGaultScreen(navController) },
+        ScreenRoute("BodyMassIndexScreen") { navController -> BodyMassIndexScreen(navController) },
         ScreenRoute("NasopharyngealTNMScreen") { navController -> NasopharyngealTNMScreen(navController) },
         ScreenRoute("HypopharyngealTNMScreen") { navController -> HypopharyngealTNMScreen(navController) },
         ScreenRoute("OropharyngealTNMScreen") { navController -> OropharyngealTNMScreen(navController) }
@@ -486,6 +498,7 @@ fun IndexScreenActions.executeNavigation(actionType: ActionType) {
         ActionType.NAVIGATE_TO_MOAAS -> this.navigateToMoaas()
         ActionType.NAVIGATE_TO_MELD -> this.navigateToMeld()
         ActionType.NAVIGATE_TO_COCKCROFT_GAULT -> this.navigateToCockcroftGault()
+        ActionType.NAVIGATE_TO_BODY_MASS_INDEX -> this.navigateToBodyMassIndex()
         ActionType.NAVIGATE_TO_NASOPHARYNGEAL_TNM -> this.navigateToNasopharyngealTNM()
         ActionType.NAVIGATE_TO_HYPOPHARYNGEAL_TNM -> this.navigateToHypopharyngealTNM()
         ActionType.NAVIGATE_TO_OROPHARYNGEAL_TNM -> this.navigateToOropharyngealTNM()

@@ -1015,4 +1015,43 @@
     <string name="modRdos4BelowCutoff">Below cutoff</string>
     <string name="dyspneaKeyword">Dyspnea</string>
     <string name="dyspneaJapaneseSynonymKeyword" translatable="false">呼吸苦</string>
+    <string name="bmiTitle">BMI, Standard Body Weight</string>
+    <string name="bmiObesityKeyword">Obesity</string>
+    <string name="bmiBodyMassIndexKeyword">Body mass index</string>
+    <string name="bmiHelp">BMI = weight (kg) / height (m)²
+Standard body weight = 22 × height (m)²
+Obesity degree = (weight − standard body weight) / standard body weight × 100
+Obesity classes follow the Japan Society for the Study of Obesity.</string>
+    <string name="bmiUnderweight">Underweight</string>
+    <string name="bmiNormalWeight">Normal weight</string>
+    <string name="bmiObesity1">Obesity (class 1)</string>
+    <string name="bmiObesity2">Obesity (class 2)</string>
+    <string name="bmiObesity3">Obesity (class 3)</string>
+    <string name="bmiObesity4">Obesity (class 4)</string>
+    <string name="bmiStandardWeight">Standard body weight (BMI 22)</string>
+    <string name="bmiStandardWeightShort">Std BW</string>
+    <string name="bmiObesityDegree">Obesity degree</string>
+    <string name="bmiNormalWeightRange">Normal weight (BMI 18.5 to under 25)</string>
+    <string name="bmiKgValue">%1$.1f kg</string>
+    <string name="bmiKgRange">%1$.1f – %2$.1f kg</string>
+    <string name="bmiPercentValue">%1$+.1f%%</string>
+    <string name="bmiPercentileRow">Percentile: %1$.0f</string>
+    <string name="bmiHistogramDescription">BMI distribution, %1$s, %2$s. BMI %3$s: %4$s.</string>
+    <string name="bmiDistributionNote">Japan: National Health and Nutrition Survey 2023, Table 16 (1 kg/m² bins). United States: NHANES 2021–2023, 5th to 95th percentiles. Europe: Eurostat EU-SILC 2025, 4 BMI categories; height and weight are self-reported, which tends to give lower BMI than measurement. Percentiles assume an even spread within each bin. The end bins have no fixed range, so they are drawn as dashed boxes up to the axis ends, with their share written above. Not adjusted for age.</string>
+    <string name="bmiObesityClassRef">Obesity classification and standard body weight (Japan Society for the Study of Obesity; MHLW)</string>
+    <string name="bmiObesityClassUrl" translatable="false">https://kennet.mhlw.go.jp/information/information/food/e-02-001</string>
+    <string name="bmiDistributionRef">National Health and Nutrition Survey 2023, Table 16: BMI distribution (e-Stat)</string>
+    <string name="bmiDistributionUrl" translatable="false">https://www.e-stat.go.jp/stat-search/files?layout=dataset&amp;stat_infid=000040275975</string>
+    <string name="bmiPercentileBelow">Below percentile %1$.0f</string>
+    <string name="bmiPercentileAbove">Above percentile %1$.0f</string>
+    <string name="bmiReferenceJapan">Japan</string>
+    <string name="bmiReferenceUs">United States</string>
+    <string name="bmiReferenceEurope">Europe (EU27)</string>
+    <string name="bmiReferenceJapanSubtitle">%1$s, aged 15 and over, n = %2$d, measured (National Health and Nutrition Survey 2023)</string>
+    <string name="bmiReferenceUsSubtitle">%1$s, aged 20 and over, n = %2$d, measured (NHANES Aug 2021–Aug 2023)</string>
+    <string name="bmiReferenceEuropeSubtitle">%1$s, aged 18 and over, self-reported (EU-SILC 2025)</string>
+    <string name="bmiUsDistributionRef">Fryar CD, et al. Anthropometric Reference Data for Children and Adults: United States, August 2021–August 2023. Vital Health Stat 3(50). NCHS; 2025 (Table 10)</string>
+    <string name="bmiUsDistributionUrl" translatable="false">https://www.cdc.gov/nchs/data/series/sr_03/sr03-050.pdf</string>
+    <string name="bmiEuDistributionRef">Eurostat. Person distribution by body mass index, educational attainment level, sex and age (ilc_hch10), EU-SILC, EU27, 2025</string>
+    <string name="bmiEuDistributionUrl" translatable="false">https://ec.europa.eu/eurostat/databrowser/view/ilc_hch10/default/table?lang=en</string>
 </resources>

@@ -601,4 +601,34 @@
     <string name="modRdos4Possible">≧4：中等度から重度の呼吸困難の可能性あり</string>
     <string name="modRdos4BelowCutoff">4未満</string>
     <string name="dyspneaKeyword">呼吸困難</string>
+    <string name="bmiTitle">BMI・標準体重</string>
+    <string name="bmiObesityKeyword">肥満</string>
+    <string name="bmiBodyMassIndexKeyword">体格指数</string>
+    <string name="bmiHelp">BMI ＝ 体重 (kg) ÷ 身長 (m)²
+標準体重 ＝ 22 × 身長 (m)²
+肥満度 ＝（実体重 − 標準体重）÷ 標準体重 × 100
+肥満度分類は日本肥満学会の基準による。</string>
+    <string name="bmiUnderweight">低体重</string>
+    <string name="bmiNormalWeight">普通体重</string>
+    <string name="bmiObesity1">肥満（1度）</string>
+    <string name="bmiObesity2">肥満（2度）</string>
+    <string name="bmiObesity3">肥満（3度）</string>
+    <string name="bmiObesity4">肥満（4度）</string>
+    <string name="bmiStandardWeight">標準体重（BMI 22）</string>
+    <string name="bmiStandardWeightShort">標準体重</string>
+    <string name="bmiObesityDegree">肥満度</string>
+    <string name="bmiNormalWeightRange">普通体重（BMI 18.5以上25未満）</string>
+    <string name="bmiPercentileRow">下から %1$.0f パーセンタイル</string>
+    <string name="bmiHistogramDescription">%1$s %2$sのBMI分布。BMI %3$s は %4$s。</string>
+    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の5〜95パーセンタイル。欧州: Eurostat EU-SILC 2025 の4区分で，身長・体重は本人の申告のため実測より BMI が低めに出やすい。百分位は各区分の中で一様に分布すると見なした近似。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
+    <string name="bmiObesityClassRef">肥満度分類・標準体重（日本肥満学会，厚生労働省 健康ネット）</string>
+    <string name="bmiDistributionRef">令和5年国民健康・栄養調査 第16表 BMIの分布 (e-Stat)</string>
+    <string name="bmiPercentileBelow">下から %1$.0f パーセンタイル未満</string>
+    <string name="bmiPercentileAbove">%1$.0f パーセンタイルより上</string>
+    <string name="bmiReferenceJapan">日本</string>
+    <string name="bmiReferenceUs">米国</string>
+    <string name="bmiReferenceEurope">欧州（EU27）</string>
+    <string name="bmiReferenceJapanSubtitle">%1$s 15歳以上，n = %2$d，実測（令和5年国民健康・栄養調査）</string>
+    <string name="bmiReferenceUsSubtitle">%1$s 20歳以上，n = %2$d，実測（NHANES 2021年8月–2023年8月）</string>
+    <string name="bmiReferenceEuropeSubtitle">%1$s 18歳以上，自己申告（EU所得・生活状況調査 EU-SILC 2025）</string>
 </resources>
