@@ -56,6 +56,8 @@ data class FoundValue(
     val box: Box,
     /** 同じ行に印刷されていた基準範囲の上限（LDH の「基準値上限 × 2」に使う）。単位は印刷のまま */
     val upperLimit: Double? = null,
+    /** 静脈血と書かれた用紙の値（pO₂ を PaO₂ の代わりにはできないので、画面で知らせる） */
+    val venous: Boolean = false,
 )
 
 /**
@@ -200,20 +202,48 @@ object LabRowExtractor {
     fun extract(rows: List<OcrRow>, specs: List<LabItemSpec>): Map<String, FoundValue> =
         extractMerged(rows.map { MergedRow(listOf(it)) }, specs)
 
+    // 「ジョウミャクケツ サンプル」。動脈血は「ドウミャクケツ」なので「ョ」まで見る
+    private val venousSample = Regex("""([ョヨ]ウミャ|静脈血|\bVENOUS\b)""", RegexOption.IGNORE_CASE)
+
+    /** 静脈血と書かれた用紙か */
+    fun isVenous(rows: List<MergedRow>): Boolean =
+        rows.any { row -> row.readings.any { it != null && venousSample.containsMatchIn(normalize(it.text)) } }
+
     /** 何通りかの読みを合わせた行から各項目を探す。値は読みの多数決で決める。 */
     fun extractMerged(rows: List<MergedRow>, specs: List<LabItemSpec>): Map<String, FoundValue> {
         val texts = rows.map { row -> row.readings.map { r -> r?.let { normalize(it.text) } } }
+        val venous = isVenous(rows)
         val found = linkedMapOf<String, FoundValue>()
         for (spec in specs) {
             if (spec.key in found) continue
             if (spec.notOnSheetWith != null && texts.any { t -> t.any { it != null && spec.notOnSheetWith.containsMatchIn(it) } }) continue
             for ((row, rowTexts) in rows.zip(texts)) {
-                val value = vote(candidates(row, rowTexts, spec), spec) ?: continue
-                found[spec.key] = value.copy(box = row.box)
+                val value = vote(candidates(row, joinBrokenDecimals(rowTexts, spec), spec), spec) ?: continue
+                found[spec.key] = value.copy(box = row.box, venous = venous)
                 break
             }
         }
         return found
+    }
+
+    private val brokenDecimal = Regex("""(?<![\d.])(\d{1,3})\s(\d{1,2})(?=\s*m?(?:n?g|mol)\b)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * 小数点が消えて「1 28 mg/dL」と「128 mg/dL」に読みが分かれたものを「1.28」に戻す。
+     * くっついた読みがあるので、2 つの列の数値ではない。
+     * 「128」がその項目でありうる値のとき（BUN など）は、字の間が空いただけかもしれないので直さない。
+     */
+    private fun joinBrokenDecimals(texts: List<String?>, spec: LabItemSpec): List<String?> {
+        if (texts.size < 2) return texts
+        return texts.map { text ->
+            text?.replace(brokenDecimal) { m ->
+                val (whole, fraction) = m.destructured
+                val joined = whole + fraction
+                val glued = Regex("""(?<![\d.])$joined(?![\d.])""")
+                if (joined.toDouble() !in spec.plausible && texts.any { it != null && glued.containsMatchIn(it) }) "$whole.$fraction"
+                else m.value
+            }
+        }
     }
 
     /** 1 つの行から、読みごとの値を集める */

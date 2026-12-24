@@ -612,6 +612,11 @@
     <string name="labScanDisagree">MedGemma 2 は %s と読みました。確認してください。</string>
     <string name="labScanDescriptionChildPugh">β版：検査結果（日本語・英語）を撮影すると、端末内で文字を読み取り、T-Bil・Alb・PT を入力します。MedGemma 2 で確認できた値には ✓ が付きます。腹水と脳症はご自身で選んでください。</string>
     <string name="labScanDescriptionBloodGas">β版：血液ガスの結果（日本語・英語）を撮影すると、端末内で文字を読み取り、pH・PaO2・PaCO2・HCO3・Na・K・Cl・Alb を入力します。MedGemma 2 で確認できた値には ✓ が付きます。</string>
+    <string name="labScanImageTitle">切り出した画像</string>
+    <string name="labScanOpenImage">切り出した画像を見る</string>
+    <string name="labScanCloseImage">閉じる</string>
+    <string name="labScanVenous">静脈血の検体です。pO₂ は動脈血の PaO₂ ではないので、確認してください。</string>
+    <string name="labScanVenousPo2">⚠ 静脈血 pO₂ %s</string>
     <string name="labScanUnreadable">写真から検査値を読み取れませんでした。</string>
     <string name="labScanDescriptionPancreatitis">β版: 検査結果（日本語・英語）を撮影すると、端末内で BE・PaO2・BUN・Cr・LDH・血小板・Ca・CRP を読み取り、当てはまる予後因子を選びます。生化学と血液ガスのように用紙が分かれているときは、1 枚ずつ撮影してください。読めた値は前の値に加えていきます。ショック・呼吸不全・乏尿・SIRS・年齢はご自身で選んでください。</string>
     <string name="labScanClearValues">読み取った値を消す</string>

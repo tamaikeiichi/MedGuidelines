@@ -1,5 +1,6 @@
 package com.keiichi.medguidelines.ui.component
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,22 +12,25 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -203,58 +208,56 @@ fun LabPhotoScanCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
+internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
     val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
-    val okColor = Color(0xFF2E7D32)
     val warnColor = MaterialTheme.colorScheme.error
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.labScanResultHeader), style = MaterialTheme.typography.titleSmall)
 
-        // 関係する行だけを切り出した画像。値を読んだ行を枠で示す。
-        // 左の「#番号」（MedGemma 用）は隠し、MedGemma で確かめた行にはその場所に ✓ を付ける
+        if (result.venous) {
+            Text(
+                "⚠ " + stringResource(R.string.labScanVenous),
+                style = MaterialTheme.typography.bodyMedium,
+                color = warnColor,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        // 切り出した画像は浮かぶウィンドウで見せる。閉じても、ここからまた開ける
         result.strip?.let { strip ->
-            val markPaint = remember {
-                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    textAlign = android.graphics.Paint.Align.CENTER
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+            // 同じ写真の MedGemma の確認が終わっても、閉じたウィンドウを開き直さない
+            var imageOpen by remember(strip) { mutableStateOf(true) }
+            if (imageOpen) {
+                key(strip) {
+                    FloatingZoomWindow(
+                        title = stringResource(R.string.labScanImageTitle),
+                        aspectRatio = strip.width.toFloat() / strip.height,
+                        onClose = { imageOpen = false },
+                    ) { StripImage(result, strip, colorOf, checking) }
+                }
+            } else {
+                OutlinedButton(onClick = { imageOpen = true }) {
+                    Icon(Icons.Filled.ZoomIn, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.labScanOpenImage))
                 }
             }
-            Image(
-                bitmap = strip.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(strip.width.toFloat() / strip.height)
-                    .drawWithContent {
-                        drawContent()
-                        val scale = size.width / strip.width
-                        val numberWidth = LabReportReader.STRIP_NUMBER_WIDTH * scale
-                        drawRect(Color.White, size = Size(numberWidth, size.height))
-                        result.found.forEach { (key, v) ->
-                            drawRect(
-                                color = colorOf[key] ?: Color.Magenta,
-                                topLeft = Offset(v.box.left * scale, v.box.top * scale),
-                                size = Size((v.box.right - v.box.left) * scale, v.box.height * scale),
-                                style = Stroke(width = 4f)
-                            )
-                            if (checking) return@forEach
-                            val check = result.checks[key]
-                            val (mark, color) = when {
-                                key in result.fromMedGemma || check == Check.Confirmed -> "✓" to okColor
-                                check is Check.Different -> "!" to warnColor
-                                else -> return@forEach
-                            }
-                            markPaint.color = color.toArgb()
-                            markPaint.textSize = minOf(numberWidth, v.box.height * scale) * 0.55f
-                            val y = (v.box.top + v.box.bottom) / 2 * scale
-                            drawContext.canvas.nativeCanvas.drawText(
-                                mark, numberWidth / 2, y - (markPaint.ascent() + markPaint.descent()) / 2, markPaint
-                            )
-                        }
-                    }
-            )
+        }
+
+        // 読んだ値の一覧。画像を閉じていても分かるように
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEach { item ->
+                val v = result.found[item.key] ?: return@forEach
+                val confirmed = !checking && (item.key in result.fromMedGemma || result.checks[item.key] == Check.Confirmed)
+                Text(
+                    "${item.name} ${fmt(v.value)}" + (if (item.unit.isEmpty()) "" else " ${item.unit}") + (if (confirmed) " ✓" else ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorOf[item.key] ?: Color.Unspecified,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
 
         // MedGemma と食い違ったときだけ文字で知らせる
@@ -281,6 +284,57 @@ private fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, chec
             }
         }
     }
+}
+
+/**
+ * 関係する行だけを切り出した画像。値を読んだ行を枠で示す。
+ * 左の「#番号」（MedGemma 用）は隠し、MedGemma で確かめた行にはその場所に ✓ を付ける。
+ */
+@Composable
+private fun StripImage(result: LabScanResult, strip: Bitmap, colorOf: Map<String, Color>, checking: Boolean) {
+    val okColor = Color(0xFF2E7D32)
+    val warnColor = MaterialTheme.colorScheme.error
+    val markPaint = remember {
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+    }
+    val image = remember(result.stripLarge, strip) { (result.stripLarge ?: strip).asImageBitmap() }
+    Image(
+        bitmap = image,
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithContent {
+                drawContent()
+                val scale = size.width / strip.width
+                val numberWidth = LabReportReader.STRIP_NUMBER_WIDTH * scale
+                drawRect(Color.White, size = Size(numberWidth, size.height))
+                result.found.forEach { (key, v) ->
+                    drawRect(
+                        color = colorOf[key] ?: Color.Magenta,
+                        topLeft = Offset(v.box.left * scale, v.box.top * scale),
+                        size = Size((v.box.right - v.box.left) * scale, v.box.height * scale),
+                        style = Stroke(width = 4f)
+                    )
+                    if (checking) return@forEach
+                    val check = result.checks[key]
+                    val (mark, color) = when {
+                        key in result.fromMedGemma || check == Check.Confirmed -> "✓" to okColor
+                        check is Check.Different -> "!" to warnColor
+                        else -> return@forEach
+                    }
+                    markPaint.color = color.toArgb()
+                    markPaint.textSize = minOf(numberWidth, v.box.height * scale) * 0.55f
+                    val y = (v.box.top + v.box.bottom) / 2 * scale
+                    drawContext.canvas.nativeCanvas.drawText(
+                        mark, numberWidth / 2, y - (markPaint.ascent() + markPaint.descent()) / 2, markPaint
+                    )
+                }
+            }
+    )
 }
 
 private fun photoDir(context: android.content.Context) = File(context.cacheDir, "photos")

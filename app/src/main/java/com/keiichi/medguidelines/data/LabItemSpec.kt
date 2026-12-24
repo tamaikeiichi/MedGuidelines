@@ -30,7 +30,7 @@ class LabItemSpec(
      * 数値の直後に知っている単位が無ければ、ここに当てはまった文字を単位として [toStandard] に渡す。
      */
     val skip: Regex? = null,
-    /** 用紙のどこかにこれがあれば、この項目は読まない（静脈血の pO₂、血液ガスの用紙のイオン化 Ca） */
+    /** 用紙のどこかにこれがあれば、この項目は読まない（血液ガスの用紙のイオン化 Ca） */
     val notOnSheetWith: Regex? = null,
 )
 
@@ -99,7 +99,7 @@ object LabItemSpecs {
     private val toMmHg: (Double, String?) -> Double =
         { v, unit -> if (unit.equals("kpa", ignoreCase = true)) v * 7.50062 else v }
 
-    private fun po2(notOnSheetWith: Regex? = null) = LabItemSpec(
+    private val po2 = LabItemSpec(
         key = "PO2",
         description = "PaO2 / pO2, partial pressure of OXYGEN (the row name has O2 without C). NOT pCO2, NOT sO2, NOT A-a gradient, NOT P/F ratio",
         // OCR は O を 0 と読むことが多い（実機で「pO2」→「p02」、「PaCO2」→「PaC02」、「HCO3」→「HC03」）
@@ -110,7 +110,6 @@ object LabItemSpecs {
         unitPattern = r("""^(mmhg|kpa|torr)"""),
         plausible = 10.0..700.0,
         toStandard = toMmHg,
-        notOnSheetWith = notOnSheetWith,
     )
 
     /** 動脈血ガス分析: pH・PaO2・PaCO2 (mmHg)・HCO3・Na・K・Cl (mEq/L)・アルブミン (g/dL) */
@@ -122,7 +121,7 @@ object LabItemSpecs {
             exclude = r("""(尿|URINE)"""),
             plausible = 6.5..8.0,
         ),
-        po2(),
+        po2,
         LabItemSpec(
             key = "PCO2",
             description = "PaCO2 / pCO2, partial pressure of CARBON DIOXIDE (the row name has CO2). NOT pO2",
@@ -180,10 +179,12 @@ object LabItemSpecs {
     )
 
     /** 血小板の単位（「×10^4/µL」「万/µL」「×10^3/µL」「10^9/L」）。NFKC で「10⁴」は「104」になる */
+    // 「10^3/µL」の ^ は " などと読まれ、値にくっつくこともある（「243 10^3/µL」→「24310"3/uL」）
+    private const val POWER = """10\s*[\^E*"'”“’‘°`~]{0,2}\s*"""
     private val plateletUnit = r(
-        """(?:[x×*]\s*)?10\s*[\^E*]?\s*[349]\s*/\s*(?:[uμ]l|mm3|l)\b|万\s*/\s*[uμ]l|[x×*]\s*10\s*[\^E*]?\s*[349]|/\s*(?:[uμ]l|mm3)\b"""
+        """(?:[x×*]\s*)?$POWER[349]\s*/\s*(?:[uμ]l|mm3|l)\b|万\s*/\s*[uμ]l|[x×*]\s*$POWER[349]|/\s*(?:[uμ]l|mm3)\b"""
     )
-    private val tenToThe = Regex("""10\s*[\^E*]?\s*([349])""", RegexOption.IGNORE_CASE)
+    private val tenToThe = Regex("""$POWER([349])""", RegexOption.IGNORE_CASE)
 
     /** 血小板を 10^4/µL（万/µL）にそろえる */
     internal fun plateletTo10e4(v: Double, unit: String?): Double {
@@ -214,8 +215,7 @@ object LabItemSpecs {
             plausible = -40.0..40.0,
             signed = true,
         ),
-        // 予後因子は動脈血の PaO₂。静脈血の用紙の pO₂ は使わない
-        po2(notOnSheetWith = r("""([ョヨ]ウミャ|静脈血|VENOUS)""")),
+        po2,
         LabItemSpec(
             key = "BUN",
             description = "blood urea nitrogen (BUN, UN, 尿素窒素). NOT the BUN/Cre ratio, NOT urine values",

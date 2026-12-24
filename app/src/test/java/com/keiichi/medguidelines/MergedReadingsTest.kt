@@ -56,6 +56,21 @@ class MergedReadingsTest {
     }
 
     @Test
+    fun gapAndGluedReadingsTogetherRevealDecimalPoint() {
+        assertEquals(1.28, read(reading("CRP|128mg/dL|H 0-0.14"), reading("CRP|1 28|mg/dL"))["CRP"]!!.value, 1e-9)
+        // BUN 128 はありうるので、1.28 にはしない
+        assertEquals(128.0, read(reading("UN|128|mg/dL 8-20"), reading("UN|1 28|mg/dL"))["BUN"]!!.value, 1e-9)
+    }
+
+    @Test
+    fun plateletCountGluedToItsUnit() {
+        for (text in listOf("24310\"3/uL", "243|10^3/uL", "24310^3/uL", "243 10\"3/uL158348")) {
+            val row = OcrRow(listOf(OcrWord("血小板 $text", Box(0f, 0f, 900f, 30f))))
+            assertEquals(text, 24.3, LabRowExtractor.extract(listOf(row), LabItemSpecs.ACUTE_PANCREATITIS)["PLT"]!!.value, 1e-9)
+        }
+    }
+
+    @Test
     fun evenSplitIsNotRead() {
         assertNull(read(reading("LD|310|U/L"), reading("LD|370|U/L"))["LDH"])
     }
@@ -77,13 +92,16 @@ class MergedReadingsTest {
     }
 
     @Test
-    fun venousPo2AndIonizedCalciumAreNotUsed() {
+    fun venousPo2IsFlaggedAndIonizedCalciumIsNotUsed() {
         val found = read(
             reading("ジョウミャクケサンプル", "pCO,|51.0|mmHg", "pO2|22.0|mmHg", "BE(B)|-1.1|mmol/L", "Ca*|4.7|mg/dL", "Ca**(7.4)|4.6|mg/dL")
         )
-        assertEquals(setOf("BE"), found.keys)
+        assertEquals(setOf("BE", "PO2"), found.keys)
+        assertEquals(22.0, found["PO2"]!!.value, 1e-9)
+        assertTrue(found["PO2"]!!.venous)
         val arterial = read(reading("ドウミャクケツサンプル", "pCO,|41.0|mmHg", "pO2|92.0|mmHg", "Ca|4.7|mg/dL"))
         assertEquals(setOf("PO2"), arterial.keys)
+        assertFalse(arterial["PO2"]!!.venous)
     }
 
     @Test

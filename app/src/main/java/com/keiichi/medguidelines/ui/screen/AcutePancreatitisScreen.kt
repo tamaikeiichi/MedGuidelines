@@ -135,7 +135,9 @@ fun AcutePancreatitisScreen(navController: NavController) {
                             Text(
                                 text = text,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = if (factor == PancreatitisLabFactor.PAO2 && readValues["PO2"]?.venous == true)
+                                    MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.primary,
                             )
                         }
                     },
@@ -249,7 +251,10 @@ private fun pancreatitisReadText(factor: PancreatitisLabFactor, values: Map<Stri
     fun n(key: String) = values[key]?.value?.let { formatLabValue(it) }
     return when (factor) {
         PancreatitisLabFactor.BASE_EXCESS -> n("BE")?.let { "BE $it" }
-        PancreatitisLabFactor.PAO2 -> n("PO2")?.let { "PaO₂ $it" }
+        PancreatitisLabFactor.PAO2 -> n("PO2")?.let {
+            // 別の用紙を続けて撮ると読み取りカードの警告は消えるので、ここにも残す
+            if (values["PO2"]?.venous == true) stringResource(R.string.labScanVenousPo2, it) else "PaO₂ $it"
+        }
         PancreatitisLabFactor.BUN_CR -> listOfNotNull(n("BUN")?.let { "BUN $it" }, n("CRE")?.let { "Cr $it" })
             .takeIf { it.isNotEmpty() }?.joinToString(" / ")
         PancreatitisLabFactor.LDH -> n("LDH")?.let { ldh ->

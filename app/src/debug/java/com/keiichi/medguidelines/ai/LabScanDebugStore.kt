@@ -73,6 +73,7 @@ object LabScanDebugStore {
                 .put("items", JSONArray(specKeys))
                 .put("missing", JSONArray(specKeys.filter { it !in result.found }))
                 .put("found", found)
+                .put("venous", result.venous)
                 .put("medGemmaAvailable", result.medGemmaAvailable)
                 .put("checks", checks)
                 .put("fromMedGemma", JSONArray(result.fromMedGemma.toList()))

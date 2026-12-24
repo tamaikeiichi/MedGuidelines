@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** MedGemma が画像で確かめた結果 */
 sealed interface Check {
@@ -57,6 +58,10 @@ data class LabScanResult(
     val fromMedGemma: Set<String> = emptySet(),
     /** OCR ごとの生の行（デバッグ版で保存する） */
     val ocrReadings: Map<String, List<OcrRow>> = emptyMap(),
+    /** [strip] と同じ内容の、拡大して見るための細かい画像 */
+    val stripLarge: Bitmap? = null,
+    /** 静脈血と書かれた血液ガスの用紙だった */
+    val venous: Boolean = false,
 ) {
     /** 画面で使う単位にそろえた値 */
     val values: Map<String, Double> get() = found.mapValues { it.value.value }
@@ -114,14 +119,19 @@ object LabReportReader {
             val slopes = rows.associate { it.box to it.slope }
             val chosenRows = byRules.values.mapNotNull { v -> allRows.firstOrNull { it.box == v.box } }
             val stripRows = StripVerification.candidateRows(allRows, chosenRows, specs)
-            val (strip, rects) = buildStrip(
-                bitmap, stripRows, page = allRows.map { it.box }.reduceOrNull(Box::union),
-                textHeight = medianHeight(words.flatten()), slopeOf = { slopes[it.box] ?: 0f },
-            )
+            val page = allRows.map { it.box }.reduceOrNull(Box::union)
+            val textHeight = medianHeight(words.flatten())
+            fun strip(scale: Float) = buildStrip(bitmap, stripRows, page, textHeight, scale) { slopes[it.box] ?: 0f }
+            val (strip, rects) = strip(1f)
+            // 拡大して見る画像。GPU で描ける大きさ（4096）を超えないようにする
+            val largeScale = strip?.let { minOf(2f, 4096f / maxOf(it.width, it.height)) } ?: 1f
+            val stripLarge = if (largeScale > 1.1f) strip(largeScale).first else null
 
             LabScanResult(
+                venous = specs.any { it.key == "PO2" } && LabRowExtractor.isVenous(rows),
                 found = byRules.mapValues { (_, v) -> v.copy(box = stripRectOf(stripRows, rects, v.box) ?: v.box) },
                 strip = strip,
+                stripLarge = stripLarge,
                 stripRows = stripRows,
                 stripRects = rects,
                 medGemmaAvailable = strip != null && MedGemmaLabReader.findModel(context) != null,
@@ -162,7 +172,7 @@ object LabReportReader {
                 else -> checks[key] = Check.Different(mg.value)
             }
         }
-        return first.copy(found = first.found + filled, checks = checks, fromMedGemma = filled.keys)
+        return first.copy(found = first.found + filled.mapValues { it.value.copy(venous = first.venous) }, checks = checks, fromMedGemma = filled.keys)
     }
 
     private fun same(a: Double, b: Double) = abs(a - b) <= 1e-6 * maxOf(1.0, abs(a))
@@ -175,7 +185,8 @@ object LabReportReader {
 
     /** 行を写真から傾きに沿って切り出し、高さをそろえて縦に並べる。左に #番号 を書く。 */
     private fun buildStrip(
-        photo: Bitmap, rows: List<OcrRow>, page: Box?, textHeight: Float, slopeOf: (OcrRow) -> Float,
+        photo: Bitmap, rows: List<OcrRow>, page: Box?, textHeight: Float,
+        /** 画像の大きさの倍率。返す位置は倍率 1 のときのもの */ scale: Float, slopeOf: (OcrRow) -> Float,
     ): Pair<Bitmap?, List<Box>> {
         if (rows.isEmpty() || page == null) return null to emptyList()
         // 横は用紙の文字のある範囲いっぱいに切り出す。OCR が項目名を落とした行（「88.0 mmHg」だけ）でも、
@@ -196,8 +207,9 @@ object LabReportReader {
         val widths = crops.map { (it.width() * STRIP_ROW_HEIGHT / it.height()).toInt().coerceAtLeast(1) }
         val width = STRIP_NUMBER_WIDTH + widths.max()
         val height = rows.size * (STRIP_ROW_HEIGHT + STRIP_GAP)
-        val strip = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val strip = Bitmap.createBitmap((width * scale).roundToInt(), (height * scale).roundToInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(strip)
+        canvas.scale(scale, scale)
         canvas.drawColor(android.graphics.Color.WHITE)
         val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.BLACK
