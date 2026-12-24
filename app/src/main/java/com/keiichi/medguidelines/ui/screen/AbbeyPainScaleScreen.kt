@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,7 +20,6 @@ import com.keiichi.medguidelines.R
 import com.keiichi.medguidelines.data.AbbeyVersion
 import com.keiichi.medguidelines.data.abbeyJapaneseVersion
 import com.keiichi.medguidelines.data.abbeyOriginalVersion
-import com.keiichi.medguidelines.data.abbeyVersionOptions
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
 import com.keiichi.medguidelines.ui.component.ScoreBottomAppBarVariable
 import com.keiichi.medguidelines.ui.component.TextAndUrl
@@ -31,13 +29,13 @@ import com.keiichi.medguidelines.ui.component.parseStyledString
 
 @Composable
 fun AbbeyPainScaleScreen(navController: NavController) {
-    // Default to the Japanese version when the device language is Japanese.
+    // Use the Japanese version (APS-J) when the device language is Japanese,
+    // and the original version otherwise.
     val isJapaneseLocale =
         LocalConfiguration.current.locales[0].language == "ja"
+    val version = if (isJapaneseLocale) abbeyJapaneseVersion else abbeyOriginalVersion
 
     var totalScore by remember { mutableIntStateOf(0) }
-    var versionScore by remember { mutableIntStateOf(if (isJapaneseLocale) 1 else 0) }
-    val version = if (versionScore == 1) abbeyJapaneseVersion else abbeyOriginalVersion
 
     val category = when (totalScore) {
         in 0..2 -> version.noPain
@@ -62,7 +60,8 @@ fun AbbeyPainScaleScreen(navController: NavController) {
                 references = listOf(
                     TextAndUrl(R.string.abbeyOriginalRefTitle, R.string.abbeyOriginalUrl),
                     TextAndUrl(R.string.abbeyJapaneseRefTitle, R.string.abbeyJapaneseUrl),
-                )
+                ),
+                helpMessageResId = R.string.abbeyPainScaleNote,
             )
         },
         bottomBar = {
@@ -74,20 +73,7 @@ fun AbbeyPainScaleScreen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
         ) {
-            versionScore = buttonAndScoreWithScoreDisplayed(
-                optionsWithScores = abbeyVersionOptions,
-                title = R.string.abbeyVersion,
-                titleNote = R.string.abbeyPainScaleNote,
-                defaultSelectedOption =
-                    if (isJapaneseLocale) R.string.abbeyJapaneseVersionLabel
-                    else R.string.abbeyOriginalVersionLabel,
-                isNumberDisplayed = false
-            )
-            // Re-create the item cards when the version changes so that their
-            // selections belong to the option lists of the selected version.
-            key(version) {
-                totalScore = abbeyTotalScore(version)
-            }
+            totalScore = abbeyTotalScore(version)
         }
     }
 }

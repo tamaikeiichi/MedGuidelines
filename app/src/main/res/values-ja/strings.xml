@@ -580,10 +580,7 @@
     <string name="NfactorTitleNoteOropharyngealHpvAssociated">&lt;b>N0&lt;/b> 領域リンパ節転移なし\n&lt;b>N1&lt;/b> 同側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENEなし\n&lt;b>N2&lt;/b> 同側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENE*あり、または対側もしくは両側のリンパ節転移で、すべて最大径6cm以下、画像上明らかなENEおよび/または臨床的ENEなし\n&lt;b>N3&lt;/b> 最大径6cmを超えるリンパ節転移、または画像上明らかなENEおよび/または臨床的ENE*を伴う対側もしくは両側のリンパ節転移\n* 画像上のENE（iENE）：適切な形態画像で、腫瘍がリンパ節被膜を越えてリンパ節周囲脂肪または隣接組織（皮膚、筋、神経血管構造など）に浸潤している明らかな画像所見、または癒合リンパ節腫瘤（隣接する2個のリンパ節の間の組織面と被膜が消失し、分けられない単一の構造に融合したもの）をいう。\n臨床的ENE（節外進展）：皮膚浸潤、深部の筋や隣接する解剖学的構造への固定を伴う軟部組織浸潤、または神経浸潤の臨床所見がある場合と定義する。\n正中のリンパ節は同側リンパ節とみなす。</string>
     <string name="TfactorTitleNoteOropharyngealHpvIndependent">&lt;b>Tis&lt;/b> 上皮内癌\n&lt;b>T1&lt;/b> 最大径2cm以下の腫瘍\n&lt;b>T2&lt;/b> 最大径2cmを超え4cm以下の腫瘍\n&lt;b>T3&lt;/b> 最大径4cmを超える腫瘍、または喉頭蓋舌面への進展\n&lt;b>T4a&lt;/b> 以下のいずれかに浸潤する腫瘍：喉頭*、舌深層筋（外舌筋：オトガイ舌筋、舌骨舌筋、口蓋舌筋、茎突舌筋）、内側翼突筋、硬口蓋、下顎骨\n&lt;b>T4b&lt;/b> 以下のいずれかに浸潤する腫瘍：外側翼突筋、翼状突起、上咽頭、頭蓋底、または頸動脈を全周性に取り囲む腫瘍\n* 舌根および喉頭蓋谷の原発腫瘍が喉頭蓋舌面へ粘膜進展していても、喉頭浸潤とはみなさない。</string>
     <string name="abbeyPainScaleTitle">アビー痛みスケール</string>
-    <string name="abbeyVersion">版</string>
     <string name="abbeyPainScaleNote">言葉で表現することができない認知症の方の疼痛測定のために。入所者を観察しながら問1から6に点数をつける。</string>
-    <string name="abbeyOriginalVersionLabel">オリジナル版 (Abbey 2004)</string>
-    <string name="abbeyJapaneseVersionLabel">日本版 (APS-J, Takai 2010)</string>
     <string name="painKeyword">痛み</string>
     <string name="dementiaKeyword">認知症</string>
     <string name="modRdos4Note">自己申告できない患者の呼吸困難スクリーニングツール（成人対象，神経筋疾患の患者には用いない）。外的妥当性は未検証。日本語版は言語的妥当性のみ確認されている。\n中等度から重度の呼吸困難を検出するスコアは，\n≧6で感度78%，特異度90%\n≧4で感度98%，特異度43%</string>
@@ -643,4 +640,34 @@
     <string name="medGemmaDeleteConfirm">削除</string>
     <string name="medGemmaDownloadChannel">MedGemma 2 のダウンロード</string>
     <string name="medGemmaDownloadNotificationTitle">MedGemma 2 をダウンロード中</string>
+    <string name="bmiTitle">BMI・標準体重</string>
+    <string name="bmiObesityKeyword">肥満</string>
+    <string name="bmiBodyMassIndexKeyword">体格指数</string>
+    <string name="bmiHelp">BMI ＝ 体重 (kg) ÷ 身長 (m)²
+標準体重 ＝ 22 × 身長 (m)²
+肥満度 ＝（実体重 − 標準体重）÷ 標準体重 × 100
+肥満度分類は日本肥満学会の基準による。</string>
+    <string name="bmiUnderweight">低体重</string>
+    <string name="bmiNormalWeight">普通体重</string>
+    <string name="bmiObesity1">肥満（1度）</string>
+    <string name="bmiObesity2">肥満（2度）</string>
+    <string name="bmiObesity3">肥満（3度）</string>
+    <string name="bmiObesity4">肥満（4度）</string>
+    <string name="bmiStandardWeight">標準体重（BMI 22）</string>
+    <string name="bmiStandardWeightShort">標準体重</string>
+    <string name="bmiObesityDegree">肥満度</string>
+    <string name="bmiNormalWeightRange">普通体重（BMI 18.5以上25未満）</string>
+    <string name="bmiPercentileRow">下から %1$.0f パーセンタイル</string>
+    <string name="bmiHistogramDescription">%1$s %2$sのBMI分布。BMI %3$s は %4$s。</string>
+    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の5〜95パーセンタイル。欧州: Eurostat EU-SILC 2025 の4区分で，身長・体重は本人の申告のため実測より BMI が低めに出やすい。百分位は各区分の中で一様に分布すると見なした近似。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
+    <string name="bmiObesityClassRef">肥満度分類・標準体重（日本肥満学会，厚生労働省 健康ネット）</string>
+    <string name="bmiDistributionRef">令和5年国民健康・栄養調査 第16表 BMIの分布 (e-Stat)</string>
+    <string name="bmiPercentileBelow">下から %1$.0f パーセンタイル未満</string>
+    <string name="bmiPercentileAbove">%1$.0f パーセンタイルより上</string>
+    <string name="bmiReferenceJapan">日本</string>
+    <string name="bmiReferenceUs">米国</string>
+    <string name="bmiReferenceEurope">欧州（EU27）</string>
+    <string name="bmiReferenceJapanSubtitle">%1$s 15歳以上，n = %2$d，実測（令和5年国民健康・栄養調査）</string>
+    <string name="bmiReferenceUsSubtitle">%1$s 20歳以上，n = %2$d，実測（NHANES 2021年8月–2023年8月）</string>
+    <string name="bmiReferenceEuropeSubtitle">%1$s 18歳以上，自己申告（EU所得・生活状況調査 EU-SILC 2025）</string>
 </resources>
