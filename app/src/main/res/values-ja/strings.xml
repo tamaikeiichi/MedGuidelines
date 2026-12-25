@@ -674,4 +674,14 @@
     <string name="bmiReferenceJapanSubtitle">%1$s 15歳以上，n = %2$d，実測（令和5年国民健康・栄養調査）</string>
     <string name="bmiReferenceUsSubtitle">%1$s 20歳以上，n = %2$d，実測（NHANES 2021年8月–2023年8月）</string>
     <string name="bmiReferenceEuropeSubtitle">%1$s 18歳以上，自己申告（EU所得・生活状況調査 EU-SILC 2025）</string>
+    <string name="historicalEras">年号検索</string>
+    <string name="historicalEraSearchLabel">例: 天保8，てんぽう，1837</string>
+    <string name="historicalEraYearsAd">%1$d年</string>
+    <string name="historicalEraYearsBc">紀元前%1$d年</string>
+    <string name="historicalEraYear">%1$s%2$s年</string>
+    <string name="firstEraYear">元</string>
+    <string name="southernCourt">南朝</string>
+    <string name="northernCourt">北朝</string>
+    <string name="historicalEraNotFound">該当する年号がありません</string>
+    <string name="historicalEraNote">年単位の換算です．旧暦の年末は，西暦では翌年になることがあります．初期の天皇の在位年は伝承によるものです．</string>
 </resources>

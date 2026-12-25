@@ -1,13 +1,20 @@
 package com.keiichi.medguidelines.ui.screen
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableDoubleState
@@ -15,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,10 +34,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.keiichi.medguidelines.R
+import com.keiichi.medguidelines.data.HistoricalEraMatch
+import com.keiichi.medguidelines.data.ImperialCourt
+import com.keiichi.medguidelines.data.ONGOING_ERA_END
+import com.keiichi.medguidelines.data.searchEras
 import com.keiichi.medguidelines.ui.component.Dimensions
 import com.keiichi.medguidelines.ui.component.InputValue
 import com.keiichi.medguidelines.ui.component.MedGuidelinesCard
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
+import com.keiichi.medguidelines.ui.component.MyCustomSearchBar
 import com.keiichi.medguidelines.ui.component.ScoreBottomAppBarVariable
 import com.keiichi.medguidelines.ui.component.TextAndUrl
 import com.keiichi.medguidelines.ui.component.TitleTopAppBarVariable
@@ -56,6 +69,7 @@ fun JgCalendarScreen(
 
     val references = listOf(
         TextAndUrl(R.string.jEraName, R.string.jgCalendarUrl),
+        TextAndUrl(R.string.naojCalendarDatabase, R.string.naojCalendarDatabaseUrl),
     )
     val meiji = remember { mutableDoubleStateOf(0.0) }
     val taisho = remember { mutableDoubleStateOf(0.0) }
@@ -82,6 +96,14 @@ fun JgCalendarScreen(
                 0
             )
         )
+    }
+
+    var eraQuery by rememberSaveable { mutableStateOf("") }
+    val eraMatches = remember(eraQuery) { searchEras(eraQuery) }
+    val listState = rememberLazyListState()
+    // 検索結果がキーボードに隠れないように，検索バーを上に寄せる
+    LaunchedEffect(eraQuery.isBlank()) {
+        if (eraQuery.isNotBlank()) listState.animateScrollToItem(1)
     }
 
     MedGuidelinesScaffold(
@@ -151,7 +173,7 @@ fun JgCalendarScreen(
                 .padding(innerPadding)
                 .fillMaxWidth(),
             contentPadding = PaddingValues(Dimensions.lazyColumnPadding),
-            state = rememberLazyListState()
+            state = listState
         ) {
             item {
                 allCalendarScores = inputAndCalculateCalendar(
@@ -175,8 +197,102 @@ fun JgCalendarScreen(
                     onIsAcDirectlySetChange = { isAcDirectlySet = it } // Pass the setter
                 )
             }
+            item {
+                HistoricalEraSearchCard(
+                    query = eraQuery,
+                    onQueryChange = { eraQuery = it },
+                    isNotFound = eraMatches.isEmpty()
+                )
+            }
+            items(eraMatches) { match ->
+                HistoricalEraRow(match = match, onClick = { eraQuery = match.era.name })
+            }
+            if (eraQuery.isNotBlank()) {
+                item { Spacer(modifier = Modifier.fillParentMaxHeight()) }
             }
         }
+    }
+}
+
+@Composable
+private fun HistoricalEraSearchCard(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    isNotFound: Boolean,
+) {
+    MedGuidelinesCard(modifier = Modifier.padding(Dimensions.cardPadding)) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            Text(
+                text = stringResource(R.string.historicalEras),
+                style = MaterialTheme.typography.titleMedium
+            )
+            MyCustomSearchBar(
+                searchQuery = query,
+                onSearchQueryChange = onQueryChange,
+                onSearch = {},
+                placeholderText = R.string.historicalEraSearchLabel
+            )
+            Text(
+                text = stringResource(
+                    if (isNotFound) R.string.historicalEraNotFound else R.string.historicalEraNote
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoricalEraRow(match: HistoricalEraMatch, onClick: () -> Unit) {
+    val era = match.era
+    val eraYear = match.eraYear
+    val westernYear = match.westernYear
+    val name = if (eraYear == null) {
+        era.name
+    } else {
+        stringResource(
+            R.string.historicalEraYear,
+            era.name,
+            if (eraYear == 1) stringResource(R.string.firstEraYear) else eraYear.toString()
+        )
+    }
+    val court = when (era.court) {
+        ImperialCourt.SOUTHERN -> stringResource(R.string.southernCourt)
+        ImperialCourt.NORTHERN -> stringResource(R.string.northernCourt)
+        null -> null
+    }
+    val range = if (era.startYear == era.endYear) {
+        westernYearText(era.startYear)
+    } else if (era.endYear == ONGOING_ERA_END) {
+        westernYearText(era.startYear) + "–"
+    } else {
+        westernYearText(era.startYear) + "–" + westernYearText(era.endYear)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = if (court == null) name else "$name ($court)")
+            Text(
+                text = if (westernYear == null) era.reading else "${era.reading}  $range",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Text(text = if (westernYear == null) range else westernYearText(westernYear))
+    }
+}
+
+@Composable
+private fun westernYearText(year: Int): String =
+    if (year > 0) {
+        stringResource(R.string.historicalEraYearsAd, year)
+    } else {
+        stringResource(R.string.historicalEraYearsBc, 1 - year)
     }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -1099,4 +1099,16 @@ Obesity classes follow the Japan Society for the Study of Obesity.</string>
     <string name="bmiUsDistributionUrl" translatable="false">https://www.cdc.gov/nchs/data/series/sr_03/sr03-050.pdf</string>
     <string name="bmiEuDistributionRef">Eurostat. Person distribution by body mass index, educational attainment level, sex and age (ilc_hch10), EU-SILC, EU27, 2025</string>
     <string name="bmiEuDistributionUrl" translatable="false">https://ec.europa.eu/eurostat/databrowser/view/ilc_hch10/default/table?lang=en</string>
+    <string name="historicalEras">Era search</string>
+    <string name="historicalEraSearchLabel">e.g. tenpo 8, 天保8, 1837</string>
+    <string name="historicalEraYearsAd">%1$d</string>
+    <string name="historicalEraYearsBc">%1$d BC</string>
+    <string name="historicalEraYear">%1$s %2$s</string>
+    <string name="firstEraYear">1</string>
+    <string name="southernCourt">Southern Court</string>
+    <string name="northernCourt">Northern Court</string>
+    <string name="historicalEraNotFound">No matching era</string>
+    <string name="historicalEraNote">Conversion is by year: the end of a lunisolar year can fall in the next Western year. Reign years of the earliest emperors are traditional.</string>
+    <string name="naojCalendarDatabase" translatable="false">日本の暦日データベース (C) 国立天文台</string>
+    <string name="naojCalendarDatabaseUrl" translatable="false">https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/caldb.cgi</string>
 </resources>
