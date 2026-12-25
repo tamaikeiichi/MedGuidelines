@@ -1078,15 +1078,12 @@ Obesity classes follow the Japan Society for the Study of Obesity.</string>
     <string name="bmiKgValue">%1$.1f kg</string>
     <string name="bmiKgRange">%1$.1f – %2$.1f kg</string>
     <string name="bmiPercentValue">%1$+.1f%%</string>
-    <string name="bmiPercentileRow">Percentile: %1$.0f</string>
-    <string name="bmiHistogramDescription">BMI distribution, %1$s, %2$s. BMI %3$s: %4$s.</string>
-    <string name="bmiDistributionNote">Japan: National Health and Nutrition Survey 2023, Table 16 (1 kg/m² bins). United States: NHANES 2021–2023, survey-weighted from the public microdata (1 kg/m² bins). Percentiles assume an even spread within each bin. The end bins have no fixed range, so they are drawn as dashed boxes up to the axis ends, with their share written above. Not adjusted for age.</string>
+    <string name="bmiHistogramDescription">BMI distribution, %1$s, %2$s. BMI %3$s.</string>
+    <string name="bmiDistributionNote">Japan: National Health and Nutrition Survey 2023, Table 16 (1 kg/m² bins). United States: NHANES 2021–2023, survey-weighted from the public microdata (1 kg/m² bins). The end bins have no fixed range, so they are drawn as dashed boxes up to the axis ends, with their share written above. Not adjusted for age.</string>
     <string name="bmiObesityClassRef">Obesity classification and standard body weight (Japan Society for the Study of Obesity; MHLW)</string>
     <string name="bmiObesityClassUrl" translatable="false">https://kennet.mhlw.go.jp/information/information/food/e-02-001</string>
     <string name="bmiDistributionRef">National Health and Nutrition Survey 2023, Table 16: BMI distribution (e-Stat)</string>
     <string name="bmiDistributionUrl" translatable="false">https://www.e-stat.go.jp/stat-search/files?layout=dataset&amp;stat_infid=000040275975</string>
-    <string name="bmiPercentileBelow">Below percentile %1$.0f</string>
-    <string name="bmiPercentileAbove">Above percentile %1$.0f</string>
     <string name="bmiReferenceJapan">Japan</string>
     <string name="bmiReferenceUs">United States</string>
     <string name="bmiReferenceEurope">Europe (EU27)</string>

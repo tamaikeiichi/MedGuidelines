@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -64,9 +63,7 @@ import androidx.navigation.NavController
 import com.keiichi.medguidelines.R
 import com.keiichi.medguidelines.data.BmiCumulativeDistribution
 import com.keiichi.medguidelines.data.BodySizeSpecs
-import com.keiichi.medguidelines.data.BmiPercentile
 import com.keiichi.medguidelines.data.BmiReference
-import com.keiichi.medguidelines.data.percentileOf
 import com.keiichi.medguidelines.data.BodyMassIndexResult
 import com.keiichi.medguidelines.data.ObesityClass
 import com.keiichi.medguidelines.data.calculateBodyMassIndex
@@ -319,37 +316,18 @@ private fun referenceSubtitle(reference: BmiReference, sexLabel: String, isFemal
     }
 }
 
-@Composable
-private fun percentileText(percentile: BmiPercentile): String = when (percentile) {
-    is BmiPercentile.Within -> stringResource(R.string.bmiPercentileRow, percentile.value)
-    is BmiPercentile.Below -> stringResource(R.string.bmiPercentileBelow, percentile.value)
-    is BmiPercentile.Above -> stringResource(R.string.bmiPercentileAbove, percentile.value)
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BmiDistributionCard(reference: BmiReference, bmi: Double, isFemale: Boolean) {
     val distribution = reference.distribution(isFemale)
-    val percentile = distribution.percentileOf(bmi)
-    val progress = when (percentile) {
-        is BmiPercentile.Within -> percentile.value
-        is BmiPercentile.Below -> 0.0
-        is BmiPercentile.Above -> 100.0
-    }
     val motion = MaterialTheme.motionScheme
     val animatedBmi by animateFloatAsState(
-        targetValue = bmi.toFloat(),
+        targetValue = barCenterOf(distribution, bmi),
         animationSpec = motion.defaultSpatialSpec(),
         label = "bmiMarker"
     )
-    val animatedProgress by animateFloatAsState(
-        targetValue = (progress / 100.0).toFloat(),
-        animationSpec = motion.slowEffectsSpec(),
-        label = "bmiPercentile"
-    )
     val sexLabel = stringResource(if (isFemale) R.string.female else R.string.male)
     val title = referenceTitle(reference)
-    val percentileLabel = percentileText(percentile)
     MedGuidelinesCard {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -369,19 +347,8 @@ private fun BmiDistributionCard(reference: BmiReference, bmi: Double, isFemale: 
                     R.string.bmiHistogramDescription,
                     title,
                     sexLabel,
-                    oneDecimal.format(bmi),
-                    percentileLabel
+                    oneDecimal.format(bmi)
                 )
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = percentileLabel,
-                style = MaterialTheme.typography.titleLargeEmphasized
-            )
-            Spacer(Modifier.height(4.dp))
-            LinearWavyProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -394,10 +361,18 @@ private const val AXIS_MAX = 50f
 /** 分布どうしで縦軸（BMI 1 あたりの割合）もそろえる。日本の女性の最も高い区分（12.8%）が入る高さ */
 private const val MAX_DENSITY = 0.13f
 
+/** 入力した BMI を含む棒の中央。両端の区分では点線の枠の中央 */
+private fun barCenterOf(distribution: BmiCumulativeDistribution, bmi: Double): Float {
+    val edges = listOf(AXIS_MIN) + distribution.points.map { it.first.toFloat() } + AXIS_MAX
+    val upperIndex = distribution.points.count { it.first <= bmi } + 1
+    return (edges[upperIndex - 1] + edges[upperIndex]) / 2
+}
+
 /**
  * 累積分布の点と点の間を1本の棒にし，面積が割合になるように高さを決める（幅は区分ごとに違う）。
  * 範囲の分からない両端の区分は，軸の端まで点線の枠で描き，割合を書き添える。
- * 棒は低体重・普通体重・肥満の境界（18.5, 25）で色を塗り分け，入力した BMI を含む棒を濃くする。
+ * 棒は低体重・普通体重・肥満の境界（18.5, 25）で色を塗り分け，入力した BMI を含む棒を濃くし，
+ * その中央（markerBmi）に縦線を引く。
  */
 @Composable
 private fun BmiHistogram(

@@ -661,13 +661,10 @@
     <string name="bmiStandardWeightShort">標準体重</string>
     <string name="bmiObesityDegree">肥満度</string>
     <string name="bmiNormalWeightRange">普通体重（BMI 18.5以上25未満）</string>
-    <string name="bmiPercentileRow">下から %1$.0f パーセンタイル</string>
-    <string name="bmiHistogramDescription">%1$s %2$sのBMI分布。BMI %3$s は %4$s。</string>
-    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の公開データを調査の重みを付けて集計（BMI 1 刻みの区分）。百分位は各区分の中で一様に分布すると見なした近似。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
+    <string name="bmiHistogramDescription">%1$s %2$sのBMI分布。BMI %3$s。</string>
+    <string name="bmiDistributionNote">日本: 令和5年国民健康・栄養調査 第16表（BMI 1 刻みの区分）。米国: NHANES 2021–2023 の公開データを調査の重みを付けて集計（BMI 1 刻みの区分）。両端の区分は範囲が決まっていないので，軸の端までの点線の枠で示し，割合を書き添えた。年齢による補正はしていない。</string>
     <string name="bmiObesityClassRef">肥満度分類・標準体重（日本肥満学会，厚生労働省 健康ネット）</string>
     <string name="bmiDistributionRef">令和5年国民健康・栄養調査 第16表 BMIの分布 (e-Stat)</string>
-    <string name="bmiPercentileBelow">下から %1$.0f パーセンタイル未満</string>
-    <string name="bmiPercentileAbove">%1$.0f パーセンタイルより上</string>
     <string name="bmiReferenceJapan">日本</string>
     <string name="bmiReferenceUs">米国</string>
     <string name="bmiReferenceEurope">欧州（EU27）</string>
