@@ -417,6 +417,9 @@ private fun BmiDensityChart(
             else -> colorScheme.error
         }
 
+        // 点線の枠はとても低いことがあるので，現在地の塗りが見える高さを確保する
+        val minTailFillHeight = 8.dp.toPx()
+
         // from から to まで，曲線の下の面積を塗る。色と高さの変わる所で切る
         fun fillArea(from: Float, to: Float) {
             val cuts = (listOf(from, to) + listOf(18.5f, 25f, first, last).filter { it > from && it < to })
@@ -427,7 +430,8 @@ private fun BmiDensityChart(
                 val steps = ((right - left) * 8).toInt().coerceAtLeast(4)
                 val top = (0..steps).map { i ->
                     val value = left + (right - left) * i / steps
-                    Offset(xOf(value), yOf(densityOf(if (inTail) middle else value)))
+                    val y = yOf(densityOf(if (inTail) middle else value))
+                    Offset(xOf(value), if (inTail) y.coerceAtMost(plotBottom - minTailFillHeight) else y)
                 }
                 val color = classColor(middle.toDouble())
                 val area = Path().apply {
@@ -454,10 +458,10 @@ private fun BmiDensityChart(
         }
         drawPath(curve, colorScheme.onSurfaceVariant, style = Stroke(width = 2.dp.toPx()))
 
-        val markerCenter = markerBmi.coerceIn(AXIS_MIN, AXIS_MAX)
+        val markerCenter = markerBmi.coerceIn(AXIS_MIN + MARKER_HALF_WIDTH, AXIS_MAX - MARKER_HALF_WIDTH)
         fillArea(
-            (markerCenter - MARKER_HALF_WIDTH).coerceAtLeast(AXIS_MIN),
-            (markerCenter + MARKER_HALF_WIDTH).coerceAtMost(AXIS_MAX)
+            markerCenter - MARKER_HALF_WIDTH,
+            markerCenter + MARKER_HALF_WIDTH
         )
 
         // 範囲の分からない両端の区分
@@ -477,7 +481,8 @@ private fun BmiDensityChart(
             val label = textMeasurer.measure(percentFormat.format(share * 100) + "%", tailLabelStyle)
             val labelLeft = ((left + right) / 2 - label.size.width / 2f)
                 .coerceIn(0f, size.width - label.size.width)
-            val labelTop = (plotBottom - barHeight - label.size.height - 2.dp.toPx()).coerceAtLeast(plotTop)
+            val labelTop = (plotBottom - maxOf(barHeight, minTailFillHeight) - label.size.height - 2.dp.toPx())
+                .coerceAtLeast(plotTop)
             drawText(label, topLeft = Offset(labelLeft, labelTop))
         }
         drawOpenTail(AXIS_MIN, first, distribution.lowerTailShare)
