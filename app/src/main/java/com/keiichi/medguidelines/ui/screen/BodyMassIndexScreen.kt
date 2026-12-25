@@ -37,7 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,6 +69,7 @@ import com.keiichi.medguidelines.data.BmiReference
 import com.keiichi.medguidelines.data.BodyMassIndexResult
 import com.keiichi.medguidelines.data.ObesityClass
 import com.keiichi.medguidelines.data.calculateBodyMassIndex
+import com.keiichi.medguidelines.data.densityAt
 import com.keiichi.medguidelines.data.obesityClassOf
 import com.keiichi.medguidelines.ui.component.InputValue
 import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
@@ -322,7 +325,7 @@ private fun BmiDistributionCard(reference: BmiReference, bmi: Double, isFemale: 
     val distribution = reference.distribution(isFemale)
     val motion = MaterialTheme.motionScheme
     val animatedBmi by animateFloatAsState(
-        targetValue = barCenterOf(distribution, bmi),
+        targetValue = bmi.toFloat(),
         animationSpec = motion.defaultSpatialSpec(),
         label = "bmiMarker"
     )
@@ -339,10 +342,9 @@ private fun BmiDistributionCard(reference: BmiReference, bmi: Double, isFemale: 
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(8.dp))
-            BmiHistogram(
+            BmiDensityChart(
                 distribution = distribution,
                 markerBmi = animatedBmi,
-                bmi = bmi,
                 contentDescription = stringResource(
                     R.string.bmiHistogramDescription,
                     title,
@@ -361,24 +363,18 @@ private const val AXIS_MAX = 50f
 /** 分布どうしで縦軸（BMI 1 あたりの割合）もそろえる。日本の女性の最も高い区分（12.8%）が入る高さ */
 private const val MAX_DENSITY = 0.13f
 
-/** 入力した BMI を含む棒の中央。両端の区分では点線の枠の中央 */
-private fun barCenterOf(distribution: BmiCumulativeDistribution, bmi: Double): Float {
-    val edges = listOf(AXIS_MIN) + distribution.points.map { it.first.toFloat() } + AXIS_MAX
-    val upperIndex = distribution.points.count { it.first <= bmi } + 1
-    return (edges[upperIndex - 1] + edges[upperIndex]) / 2
-}
+/** 現在地として塗る幅の半分（BMI ±0.3） */
+private const val MARKER_HALF_WIDTH = 0.3f
 
 /**
- * 累積分布の点と点の間を1本の棒にし，面積が割合になるように高さを決める（幅は区分ごとに違う）。
- * 範囲の分からない両端の区分は，軸の端まで点線の枠で描き，割合を書き添える。
- * 棒は低体重・普通体重・肥満の境界（18.5, 25）で色を塗り分け，入力した BMI を含む棒を濃くし，
- * その中央（markerBmi）に縦線を引く。
+ * 分布をなめらかな密度の曲線で描く（面積が割合になる）。
+ * 範囲の分からない両端の区分は形も分からないので，軸の端まで点線の枠で描き，割合を書き添える。
+ * 曲線の下は，入力した BMI の前後だけを，低体重・普通体重・肥満の境界（18.5, 25）で色を分けて塗る。
  */
 @Composable
-private fun BmiHistogram(
+private fun BmiDensityChart(
     distribution: BmiCumulativeDistribution,
     markerBmi: Float,
-    bmi: Double,
     contentDescription: String
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -394,8 +390,7 @@ private fun BmiHistogram(
             .semantics { this.contentDescription = contentDescription }
     ) {
         val axisLabelHeight = 18.dp.toPx()
-        val markerHeadRadius = 5.dp.toPx()
-        val plotTop = markerHeadRadius * 2
+        val plotTop = 4.dp.toPx()
         val plotBottom = size.height - axisLabelHeight
         val plotHeight = plotBottom - plotTop
         val gap = 1.dp.toPx()
@@ -403,8 +398,18 @@ private fun BmiHistogram(
         fun xOf(value: Float): Float =
             ((value - AXIS_MIN) / (AXIS_MAX - AXIS_MIN)).coerceIn(0f, 1f) * size.width
 
-        fun heightOf(share: Double, width: Double): Float =
-            ((share / width).toFloat() / MAX_DENSITY * plotHeight).coerceAtMost(plotHeight)
+        val first = points.first().first.toFloat()
+        val last = points.last().first.toFloat()
+
+        // 両端の区分は，軸の端まで一様に広がるとした高さにする
+        fun densityOf(value: Float): Double = when {
+            value < first -> distribution.lowerTailShare / (first - AXIS_MIN)
+            value > last -> distribution.upperTailShare / (AXIS_MAX - last)
+            else -> distribution.densityAt(value.toDouble())
+        }
+
+        fun yOf(density: Double): Float =
+            plotBottom - (density.toFloat() / MAX_DENSITY * plotHeight).coerceAtMost(plotHeight)
 
         fun classColor(value: Double): Color = when (obesityClassOf(value)) {
             ObesityClass.UNDERWEIGHT -> colorScheme.tertiary
@@ -412,43 +417,59 @@ private fun BmiHistogram(
             else -> colorScheme.error
         }
 
-        // 区分の中を 18.5 と 25 で切って，それぞれの色で塗る
-        fun drawBar(lower: Double, upper: Double, barHeight: Float, highlighted: Boolean) {
-            val cuts = (listOf(lower) + listOf(18.5, 25.0).filter { it > lower && it < upper } + upper)
-            cuts.zipWithNext().forEachIndexed { index, (from, to) ->
-                val left = xOf(from.toFloat()) + if (index == 0) gap else 0f
-                val right = xOf(to.toFloat()) - if (index == cuts.size - 2) gap else 0f
-                if (right <= left) return@forEachIndexed
-                val color = classColor((from + to) / 2)
-                drawRect(
-                    color = if (highlighted) color else color.copy(alpha = 0.35f),
-                    topLeft = Offset(left, plotBottom - barHeight),
-                    size = Size(right - left, barHeight)
-                )
+        // from から to まで，曲線の下の面積を塗る。色と高さの変わる所で切る
+        fun fillArea(from: Float, to: Float) {
+            val cuts = (listOf(from, to) + listOf(18.5f, 25f, first, last).filter { it > from && it < to })
+                .sorted()
+            cuts.zipWithNext().forEach { (left, right) ->
+                val middle = (left + right) / 2
+                val inTail = middle < first || middle > last
+                val steps = ((right - left) * 8).toInt().coerceAtLeast(4)
+                val top = (0..steps).map { i ->
+                    val value = left + (right - left) * i / steps
+                    Offset(xOf(value), yOf(densityOf(if (inTail) middle else value)))
+                }
+                val color = classColor(middle.toDouble())
+                val area = Path().apply {
+                    moveTo(xOf(left), plotBottom)
+                    top.forEach { lineTo(it.x, it.y) }
+                    lineTo(xOf(right), plotBottom)
+                    close()
+                }
+                drawPath(area, color)
+                // 塗った所の曲線も同じ色にする
+                if (!inTail) {
+                    drawPoints(top, PointMode.Polygon, color, strokeWidth = 3.dp.toPx())
+                }
             }
         }
 
-        points.zipWithNext().forEach { (lower, upper) ->
-            val share = upper.second - lower.second
-            val width = upper.first - lower.first
-            drawBar(
-                lower = lower.first,
-                upper = upper.first,
-                barHeight = heightOf(share, width),
-                highlighted = bmi >= lower.first && bmi < upper.first
-            )
+        val curve = Path().apply {
+            val steps = ((last - first) * 8).toInt()
+            for (i in 0..steps) {
+                val value = first + (last - first) * i / steps
+                val y = yOf(distribution.densityAt(value.toDouble()))
+                if (i == 0) moveTo(xOf(value), y) else lineTo(xOf(value), y)
+            }
         }
+        drawPath(curve, colorScheme.onSurfaceVariant, style = Stroke(width = 2.dp.toPx()))
+
+        val markerCenter = markerBmi.coerceIn(AXIS_MIN, AXIS_MAX)
+        fillArea(
+            (markerCenter - MARKER_HALF_WIDTH).coerceAtLeast(AXIS_MIN),
+            (markerCenter + MARKER_HALF_WIDTH).coerceAtMost(AXIS_MAX)
+        )
 
         // 範囲の分からない両端の区分
         val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
-        fun drawOpenTail(from: Float, to: Float, share: Double, highlighted: Boolean) {
+        fun drawOpenTail(from: Float, to: Float, share: Double) {
             if (share <= 0.0 || to <= from) return
             val left = xOf(from)
             val right = xOf(to)
-            val barHeight = heightOf(share, (to - from).toDouble()).coerceAtLeast(2.dp.toPx())
+            val barHeight = (plotBottom - yOf(share / (to - from))).coerceAtLeast(2.dp.toPx())
             val color = classColor(((from + to) / 2).toDouble())
             drawRect(
-                color = color.copy(alpha = if (highlighted) 0.9f else 0.5f),
+                color = color.copy(alpha = 0.7f),
                 topLeft = Offset(left + gap, plotBottom - barHeight),
                 size = Size(right - left - gap * 2, barHeight),
                 style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash)
@@ -459,10 +480,8 @@ private fun BmiHistogram(
             val labelTop = (plotBottom - barHeight - label.size.height - 2.dp.toPx()).coerceAtLeast(plotTop)
             drawText(label, topLeft = Offset(labelLeft, labelTop))
         }
-        val first = points.first()
-        val last = points.last()
-        drawOpenTail(AXIS_MIN, first.first.toFloat(), distribution.lowerTailShare, bmi < first.first)
-        drawOpenTail(last.first.toFloat(), AXIS_MAX, distribution.upperTailShare, bmi >= last.first)
+        drawOpenTail(AXIS_MIN, first, distribution.lowerTailShare)
+        drawOpenTail(last, AXIS_MAX, distribution.upperTailShare)
 
         // 低体重・普通体重・肥満の境界（18.5, 25）
         listOf(18.5f, 25f).forEach { threshold ->
@@ -486,19 +505,6 @@ private fun BmiHistogram(
         listOf(15, 18.5, 25, 30, 35, 40, 45, 50).forEach { tick ->
             drawAxisLabel(textMeasurer, tick.toString(), xOf(tick.toFloat()), plotBottom, labelStyle)
         }
-
-        val markerX = xOf(markerBmi)
-        drawLine(
-            color = colorScheme.onSurface,
-            start = Offset(markerX, plotTop),
-            end = Offset(markerX, plotBottom),
-            strokeWidth = 2.5.dp.toPx()
-        )
-        drawCircle(
-            color = colorScheme.onSurface,
-            radius = markerHeadRadius,
-            center = Offset(markerX, markerHeadRadius)
-        )
     }
 }
 

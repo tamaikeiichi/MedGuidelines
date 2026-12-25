@@ -1,5 +1,6 @@
 package com.keiichi.medguidelines.data
 
+import kotlin.math.exp
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Locale
@@ -96,6 +97,25 @@ fun BmiCumulativeDistribution.percentileOf(bmi: Double): BmiPercentile {
     val (lower, upper) = points.zipWithNext().first { (_, b) -> bmi <= b.first }
     val fraction = (bmi - lower.first) / (upper.first - lower.first)
     return BmiPercentile.Within((lower.second + (upper.second - lower.second) * fraction) * 100)
+}
+
+/** 密度をなめらかにする幅（ロジスティック分布の尺度。標準偏差は約1.1） */
+private const val SMOOTHING_SCALE = 0.6
+
+/**
+ * BMI 1 あたりの割合（密度）を，区分ごとの密度の重み付き平均でなめらかにしたもの。
+ * 重みは bmi を中心とするロジスティック分布が各区分に入る割合。両端の開いた区分は使わない。
+ */
+fun BmiCumulativeDistribution.densityAt(bmi: Double): Double {
+    fun kernelCdf(edge: Double) = 1 / (1 + exp(-(edge - bmi) / SMOOTHING_SCALE))
+    var weighted = 0.0
+    var totalWeight = 0.0
+    points.zipWithNext().forEach { (lower, upper) ->
+        val weight = kernelCdf(upper.first) - kernelCdf(lower.first)
+        weighted += weight * (upper.second - lower.second) / (upper.first - lower.first)
+        totalWeight += weight
+    }
+    return weighted / totalWeight
 }
 
 /** 区分ごとの人数（両端は開いた区分）から累積分布を作る。edges は区分の境界 */

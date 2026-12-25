@@ -5,6 +5,7 @@ import com.keiichi.medguidelines.data.BmiReference
 import com.keiichi.medguidelines.data.ObesityClass
 import com.keiichi.medguidelines.data.calculateBodyMassIndex
 import com.keiichi.medguidelines.data.obesityClassOf
+import com.keiichi.medguidelines.data.densityAt
 import com.keiichi.medguidelines.data.percentileOf
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -45,6 +46,23 @@ class BodyMassIndexCalculatorTest {
 
     private fun within(percentile: BmiPercentile): Double =
         (percentile as BmiPercentile.Within).value
+
+    /** なめらかにしても，曲線の下の面積は両端の区分を除いた割合とほぼ同じ */
+    @Test
+    fun smoothedDensityKeepsArea() {
+        for (reference in listOf(BmiReference.JAPAN, BmiReference.UNITED_STATES)) {
+            for (isFemale in listOf(false, true)) {
+                val distribution = reference.distribution(isFemale)
+                val from = distribution.points.first().first
+                val to = distribution.points.last().first
+                val steps = 2000
+                val dx = (to - from) / steps
+                val area = (0 until steps).sumOf { distribution.densityAt(from + (it + 0.5) * dx) * dx }
+                val expected = 1 - distribution.lowerTailShare - distribution.upperTailShare
+                assertEquals("$reference $isFemale", expected, area, 0.01)
+            }
+        }
+    }
 
     @Test
     fun japanPercentile() {
