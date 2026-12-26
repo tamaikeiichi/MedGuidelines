@@ -1,7 +1,10 @@
 package com.keiichi.medguidelines
 
+import com.keiichi.medguidelines.data.fromSignedYear
 import com.keiichi.medguidelines.data.historicalEras
+import com.keiichi.medguidelines.data.modernEras
 import com.keiichi.medguidelines.data.searchEras
+import com.keiichi.medguidelines.data.toSignedYear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -121,6 +124,27 @@ class HistoricalEraConverterTest {
         assertEquals(listOf(Triple("昭和", 50, 1975)), search("昭和50"))
         assertEquals(listOf(Triple("令和", 8, 2026)), search("2026"))
         assertEquals(listOf(Triple("大正", 1, 1912), Triple("明治", 45, 1912)), search("1912"))
+    }
+
+    @Test
+    fun westernYearToYearOfOneEra() {
+        fun eraYear(name: String, year: Int) =
+            (historicalEras + modernEras).first { it.name == name }.eraYearIn(year)
+        assertEquals(1, eraYear("天保", 1830))
+        assertEquals(15, eraYear("天保", 1844))
+        assertEquals(null, eraYear("天保", 1829))
+        assertEquals(null, eraYear("天保", 1845))
+        assertEquals(8, eraYear("令和", 2026))
+    }
+
+    @Test
+    fun yearsBeforeChristAreNegative() {
+        // 神武天皇元年は紀元前660年
+        assertEquals(-660, toSignedYear(-659))
+        assertEquals(-1, toSignedYear(0))
+        assertEquals(1, toSignedYear(1))
+        assertEquals(null, fromSignedYear(0))
+        for (year in -659..100) assertEquals(year, fromSignedYear(toSignedYear(year)))
     }
 
     @Test

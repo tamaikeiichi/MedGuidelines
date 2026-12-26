@@ -1103,8 +1103,6 @@ Obesity classes follow the Japan Society for the Study of Obesity.</string>
     <string name="historicalEraSearchLabel">e.g. tenpo 8, 天保8, 1837</string>
     <string name="historicalEraYearsAd">%1$d</string>
     <string name="historicalEraYearsBc">%1$d BC</string>
-    <string name="historicalEraYear">%1$s %2$s</string>
-    <string name="firstEraYear">1</string>
     <string name="southernCourt">Southern Court</string>
     <string name="northernCourt">Northern Court</string>
     <string name="historicalEraNotFound">No matching era</string>

@@ -678,8 +678,6 @@
     <string name="historicalEraSearchLabel">例: 天保8，てんぽう，1837</string>
     <string name="historicalEraYearsAd">%1$d年</string>
     <string name="historicalEraYearsBc">紀元前%1$d年</string>
-    <string name="historicalEraYear">%1$s%2$s年</string>
-    <string name="firstEraYear">元</string>
     <string name="southernCourt">南朝</string>
     <string name="northernCourt">北朝</string>
     <string name="historicalEraNotFound">該当する年号がありません</string>

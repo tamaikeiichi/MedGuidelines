@@ -17,11 +17,28 @@ data class HistoricalEra(
     /** 検索だけに使う，不正確なものも含む読み（空白区切り） */
     val looseReadings: String = "",
     val court: ImperialCourt? = null,
-)
+) {
+    fun hasYear(eraYear: Int): Boolean = eraYear in 1..(endYear - startYear + 1)
+
+    fun westernYearOf(eraYear: Int): Int = startYear + eraYear - 1
+
+    /** 西暦 [westernYear] 年が年号の何年目か．範囲外なら null */
+    fun eraYearIn(westernYear: Int): Int? = (westernYear - startYear + 1).takeIf(::hasYear)
+}
 
 /** [eraYear] は年号の何年目か．年を指定しない検索では null */
 data class HistoricalEraMatch(val era: HistoricalEra, val eraYear: Int?) {
-    val westernYear: Int? get() = eraYear?.let { era.startYear + it - 1 }
+    val westernYear: Int? get() = eraYear?.let(era::westernYearOf)
+}
+
+/** 天文学的紀年（0 = 紀元前1年）を，紀元前を負の数で表す年（-1 = 紀元前1年，0年はない）にする */
+fun toSignedYear(westernYear: Int): Int = if (westernYear <= 0) westernYear - 1 else westernYear
+
+/** [toSignedYear] の逆．0 は未入力とみなして null */
+fun fromSignedYear(signedYear: Int): Int? = when {
+    signedYear == 0 -> null
+    signedYear < 0 -> signedYear + 1
+    else -> signedYear
 }
 
 /** 令和のように続いている年号の [HistoricalEra.endYear] */
@@ -145,6 +162,12 @@ private fun findByReading(eras: List<HistoricalEra>, reading: String, wholeName:
     }
 }
 
+/** 西暦 [westernYear] 年の年号を新しい順に返す */
+fun erasInWesternYear(westernYear: Int): List<HistoricalEraMatch> =
+    (historicalEras + modernEras).mapNotNull { era ->
+        era.eraYearIn(westernYear)?.let { HistoricalEraMatch(era, it) }
+    }.asReversed()
+
 /**
  * 「1837」「天保8」「天保」「てんぽう8」「tenpo 8」「紀元前660」のような入力から，年号を新しい順に探す．
  * 読みは，濁点や長音の違い，よくある読み違いがあっても引ける．
@@ -166,9 +189,7 @@ fun searchEras(query: String): List<HistoricalEraMatch> {
     val westernYear = beforeChristPattern.matchEntire(text)?.let { 1 - it.groupValues[1].toInt() }
         ?: westernYearPattern.matchEntire(text)?.groupValues?.get(1)?.toInt()
     if (westernYear != null) {
-        return eras.filter { westernYear in it.startYear..it.endYear }
-            .map { HistoricalEraMatch(it, westernYear - it.startYear + 1) }
-            .asReversed()
+        return erasInWesternYear(westernYear)
     }
 
     val eraYear = eraYearPattern.matchEntire(text)
@@ -184,6 +205,6 @@ fun searchEras(query: String): List<HistoricalEraMatch> {
     return if (year == null) {
         found.map { HistoricalEraMatch(it, null) }
     } else {
-        found.filter { year in 1..(it.endYear - it.startYear + 1) }.map { HistoricalEraMatch(it, year) }
+        found.filter { it.hasYear(year) }.map { HistoricalEraMatch(it, year) }
     }
 }
