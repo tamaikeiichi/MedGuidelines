@@ -158,4 +158,24 @@ class BloodGasLabExtractionTest {
     fun implausiblePhIsRejected() {
         assertNull(extract("pH 6.0")["PH"])
     }
+
+    @Test
+    fun readsVeryLowHco3AndSkipsMaskedValues() {
+        // 測定範囲外の項目は「**.*」と印字される
+        val found = extract(
+            "pH 7.105 L",
+            "pCO2 **.* mmHg ---",
+            "pO2 181.0 mmHg H",
+            "Na 125.0 mEq/L L",
+            "K 3.80 mEq/L",
+            "Cl 101.0 mEq/L",
+            "HCO3-act 0.3 mmol/L",
+            "HCO3-std **.* mmol/L",
+            "ctCO2(P) 0.3 mmol/L",
+            "pO2(A-a) ***.* mmHg",
+        )
+        assertEquals(0.3, found["HCO3"]!!.value, 1e-9)
+        assertEquals(181.0, found["PO2"]!!.value, 1e-9)
+        assertNull(found["PCO2"])
+    }
 }

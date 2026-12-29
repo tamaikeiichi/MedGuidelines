@@ -124,6 +124,9 @@ fun NumberInTextFieldEachDigitNPNN(
     val fontSize = fontSize ?: calculateFontSize(text1)
     // 他の入力欄（NumberInTextField）と同じ文字色にする
     val color = MaterialTheme.colorScheme.onBackground
+    // 未入力（NaN）の欄を目立たせる
+    val emptyOrNormalColor =
+        if (value.doubleValue.isNaN()) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.onSecondary
 
     //val focusRequester = remember { FocusRequester() }
 
@@ -168,7 +171,7 @@ fun NumberInTextFieldEachDigitNPNN(
                 maxLines = 1,
                 interactionSource = interactionSource1,
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.onSecondary,
+                    unfocusedContainerColor = emptyOrNormalColor,
                     focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
                     unfocusedLabelColor = MaterialTheme.colorScheme.primary,
                     focusedLabelColor = MaterialTheme.colorScheme.errorContainer,
@@ -211,7 +214,7 @@ fun NumberInTextFieldEachDigitNPNN(
                 maxLines = 1,
                 interactionSource = interactionSource2,
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.onSecondary,
+                    unfocusedContainerColor = emptyOrNormalColor,
                     focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
                     unfocusedLabelColor = MaterialTheme.colorScheme.primary,
                     focusedLabelColor = MaterialTheme.colorScheme.errorContainer,
@@ -245,7 +248,7 @@ fun NumberInTextFieldEachDigitNPNN(
                 maxLines = 1,
                 interactionSource = interactionSource3,
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.onSecondary,
+                    unfocusedContainerColor = emptyOrNormalColor,
                     focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
                     unfocusedLabelColor = MaterialTheme.colorScheme.primary,
                     focusedLabelColor = MaterialTheme.colorScheme.errorContainer,
@@ -272,6 +275,7 @@ fun NumberInTextFieldEachDigitNPNN(
 
 @SuppressLint("DefaultLocale")
 fun separateDoubleIntoDigits(number: Double): Triple<String, String, String> {
+    if (number.isNaN()) return Triple("", "", "") // 未入力
     // 1. Format to String
     val formattedNumber = String.format("%.2f", number) // "7.41"
 

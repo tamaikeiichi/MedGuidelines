@@ -67,6 +67,7 @@ object LabScanDebugStore {
                         Check.Confirmed -> "confirmed"
                         Check.NotFound -> "not found"
                         is Check.Different -> "different: ${c.medGemmaValue}"
+                        is Check.Replaced -> "replaced: ${c.ocrValue}"
                     }
                 )
             }

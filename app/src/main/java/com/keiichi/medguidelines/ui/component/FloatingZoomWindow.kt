@@ -1,6 +1,7 @@
 package com.keiichi.medguidelines.ui.component
 
 import android.view.MotionEvent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -117,7 +118,12 @@ fun FloatingZoomWindow(
                 if (position != null) position = positionProvider.shown
             }
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // 下の画面と見分けやすいように、帯だけ濃い色にする
+                Row(
+                    modifier = Modifier.background(MaterialTheme.colorScheme.primary),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val barContentColor = MaterialTheme.colorScheme.onPrimary
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -132,10 +138,16 @@ fun FloatingZoomWindow(
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.DragHandle, contentDescription = null, Modifier.size(20.dp).testTag("dragHandle"))
+                        Icon(
+                            Icons.Filled.DragHandle, contentDescription = null,
+                            Modifier.size(20.dp).testTag("dragHandle"), tint = barContentColor,
+                        )
                     }
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.labScanCloseImage))
+                        Icon(
+                            Icons.Filled.Close, contentDescription = stringResource(R.string.labScanCloseImage),
+                            tint = barContentColor,
+                        )
                     }
                 }
                 val touchSlop = LocalViewConfiguration.current.touchSlop

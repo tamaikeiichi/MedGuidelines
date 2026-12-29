@@ -37,6 +37,19 @@ object StripVerification {
         return related.filter { it in keep }
     }
 
+    /** 答えは 1 項目 1 行。血液ガスの 8 項目で 105 トークンだったので、余裕を見る */
+    fun maxOutputTokens(specs: List<LabItemSpec>): Int = 60 + 25 * specs.distinctBy { it.key }.size
+
+    /**
+     * 答えの形（[prompt] で頼む行）。手書きだと答えの前に長い下書きを書くので、これ以外を書けないようにする。
+     * 印刷だけの項目には使わない。実機で「**.*」（測定範囲外）の pCO2 に「33.5」を作って答えた。
+     */
+    fun answerPattern(specs: List<LabItemSpec>): String? =
+        if (specs.none { it.handwritten }) null
+        else specs.distinctBy { it.key }.joinToString("\\n") {
+            it.key + """ \| (NA|#[0-9]{1,2}) \| (NA|-?[0-9]{1,5}(\.[0-9]{1,3})?( [A-Za-z0-9%/^]{1,12})?)"""
+        }
+
     fun prompt(stripCount: Int, specs: List<LabItemSpec>): String {
         val items = specs.distinctBy { it.key }
         return buildString {

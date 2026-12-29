@@ -150,7 +150,7 @@ object LabItemSpecs {
             label = r("""(HC\s*[O0]\s*$SUB3|重炭酸|\bC[O0]\W{0,2}\s*act\b)"""),
             exclude = r("""(STD|\bst\b|,\s*st|STANDARD|SBC|標準)"""),
             unitPattern = r("""^(mm[oa0]l/l|meq/l)"""),
-            plausible = 1.0..60.0,
+            plausible = 0.1..60.0, // 重い代謝性アシドーシスでは 1 を下回って印字されることがある
         ),
         LabItemSpec(
             key = "NA",

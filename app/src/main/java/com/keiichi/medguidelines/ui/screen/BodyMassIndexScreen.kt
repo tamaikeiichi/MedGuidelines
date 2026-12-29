@@ -71,6 +71,7 @@ import com.keiichi.medguidelines.data.ObesityClass
 import com.keiichi.medguidelines.data.calculateBodyMassIndex
 import com.keiichi.medguidelines.data.densityAt
 import com.keiichi.medguidelines.data.obesityClassOf
+import com.keiichi.medguidelines.ui.component.rememberInput
 import com.keiichi.medguidelines.ui.component.InputValue
 import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
 import com.keiichi.medguidelines.ui.component.LabScanItem
@@ -87,9 +88,9 @@ import java.text.DecimalFormat
 @Composable
 fun BodyMassIndexScreen(navController: NavController) {
     val focusManager = LocalFocusManager.current
-    val height = remember { mutableDoubleStateOf(165.0) }
-    val weight = remember { mutableDoubleStateOf(60.0) }
-    var isFemale by remember { mutableStateOf(false) }
+    val height = rememberInput("bmi.height") { mutableDoubleStateOf(165.0) }
+    val weight = rememberInput("bmi.weight") { mutableDoubleStateOf(60.0) }
+    var isFemale by rememberInput("bmi.isFemale") { mutableStateOf(false) }
     val result = calculateBodyMassIndex(height = height.doubleValue, weight = weight.doubleValue)
     // 一番上の分布は端末の地域で決める（日本→日本，それ以外→米国）
     val locale = LocalConfiguration.current.locales[0]
@@ -133,6 +134,11 @@ fun BodyMassIndexScreen(navController: NavController) {
                     description = R.string.labScanDescriptionBmi,
                     button = R.string.labScanButtonBmi,
                     unreadableMessage = R.string.labScanUnreadableBmi,
+                    // 片方しか読めなかったとき、前の人の値と組み合わせて計算しない
+                    onNewReading = {
+                        height.doubleValue = Double.NaN
+                        weight.doubleValue = Double.NaN
+                    },
                 ) { found ->
                     found[BodySizeSpecs.HEIGHT]?.let { height.doubleValue = it.value }
                     found[BodySizeSpecs.WEIGHT]?.let { weight.doubleValue = it.value }

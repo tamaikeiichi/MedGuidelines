@@ -51,7 +51,8 @@ fun roundBmi(bmi: Double): Double = BigDecimal(bmi).setScale(1, RoundingMode.HAL
 
 /** height: cm, weight: kg。身長か体重が0以下なら null */
 fun calculateBodyMassIndex(height: Double, weight: Double): BodyMassIndexResult? {
-    if (height <= 0.0 || weight <= 0.0) return null
+    // 未入力（NaN）も計算しない
+    if (!(height > 0.0 && weight > 0.0)) return null
     val bmi = bodyMassIndex(height, weight) ?: return null
     val standardWeight = weightForBmi(height, STANDARD_BMI)
     return BodyMassIndexResult(

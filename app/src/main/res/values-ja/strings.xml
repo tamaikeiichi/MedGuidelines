@@ -61,6 +61,15 @@
     <string name="encephalopathyGrade1">なし</string>
     <string name="encephalopathyGrade2">グレード1-2</string>
     <string name="acidemia">アシデミア</string>
+    <string name="bloodGasPhMissing">pH が未入力のため、判定できません。</string>
+    <string name="bloodGasHco3Missing">HCO3 が未入力のため、代謝性か呼吸性かを判定できません。</string>
+    <string name="bloodGasPaco2Missing">pCO2 が未入力のため、呼吸性の異常を判定できません。</string>
+    <string name="bloodGasCompensationNeedsPaco2">pCO2 が未入力のため、呼吸性の異常の併存は判定できません。</string>
+    <string name="bloodGasAnionGapNeedsNaCl">Na か Cl が未入力のため、アニオンギャップを計算できません。</string>
+    <string name="bloodGasAlbuminMissing">アルブミンが未入力のため、アニオンギャップを補正していません。</string>
+    <string name="bloodGasPao2Missing">pO2 が未入力のため、A-aDO2 を計算できません。</string>
+    <string name="bloodGasInconsistent">pH と HCO3・pCO2 の値が合いません。入力を確認してください。</string>
+    <string name="bloodGasCauseUndetermined">HCO3 と pCO2 はどちらも基準範囲内で、原因を特定できません。</string>
     <string name="alkalemia">アルカレミア</string>
     <string name="metabolicAcidosis">代謝性アシドーシス</string>
     <string name="additionalRespiratoryAlkalosis">呼吸性アルカローシスの併存</string>
@@ -604,6 +613,8 @@
     <string name="labScanButton">検査結果を撮影</string>
     <string name="labScanRunning">読み取り中…</string>
     <string name="labScanChecking">MedGemma 2 で確認中…</string>
+    <string name="labScanStopChecking">確認を中止</string>
+    <string name="labScanReplaced">MedGemma 2 の値を入れました。文字認識では %s と読みました。</string>
     <string name="labScanFailed">読み取りに失敗しました: %s</string>
     <string name="labScanDisagree">MedGemma 2 は %s と読みました。確認してください。</string>
     <string name="labScanDescriptionChildPugh">β版：検査結果（日本語・英語）を撮影すると、端末内で文字を読み取り、T-Bil・Alb・PT を入力します。MedGemma 2 で確認できた値には ✓ が付きます。腹水と脳症はご自身で選んでください。</string>

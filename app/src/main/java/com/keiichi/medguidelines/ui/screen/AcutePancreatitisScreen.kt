@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +29,7 @@ import com.keiichi.medguidelines.data.AcutePancreatitisLabExtraction
 import com.keiichi.medguidelines.data.FoundValue
 import com.keiichi.medguidelines.data.LabItemSpecs
 import com.keiichi.medguidelines.data.PancreatitisLabFactor
+import com.keiichi.medguidelines.ui.component.rememberInput
 import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
 import com.keiichi.medguidelines.ui.component.LabScanItem
 import com.keiichi.medguidelines.ui.component.RadioButtonAndExpandWithScoreDisplayed
@@ -53,11 +53,11 @@ fun AcutePancreatitisScreen(navController: NavController) {
     var cTGradeNumeric by remember { mutableIntStateOf(0) }
     var prognosticFactor by remember { mutableIntStateOf(0) }
     // 予後因子の選択（0 = なし、1 = あり）。写真の読み取りで決め直せるよう、ここで持つ
-    var selected by rememberSaveable {
+    var selected by rememberInput("acutePancreatitis.selected") {
         mutableStateOf(List(acutePancreatitisPrognosticFactorRadioButtonAndTitleAndNote.size) { 0 })
     }
     // 今までに写真から読んだ値（何枚かに分けて読める）
-    var readValues by remember { mutableStateOf<Map<String, FoundValue>>(emptyMap()) }
+    var readValues by rememberInput("acutePancreatitis.readValues") { mutableStateOf<Map<String, FoundValue>>(emptyMap()) }
 
     MedGuidelinesScaffold(
         topBar = {
@@ -232,7 +232,7 @@ fun acutePancreatitisButtonAndScore(
     data: AcutePancreatitisData
 ): AcutePancreatitisData {
     val radioOptions: List<Int> = data.radioOptions
-    var selectedOption by rememberSaveable { mutableStateOf(radioOptions[0]) }
+    var selectedOption by rememberInput("acutePancreatitis.${data.title}") { mutableStateOf(radioOptions[0]) }
     RadioButtonAndExpand(
         radioOptions,
         selectedOption,

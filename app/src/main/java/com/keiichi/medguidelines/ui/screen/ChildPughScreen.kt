@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +23,7 @@ import com.keiichi.medguidelines.data.ascitesGrade
 import com.keiichi.medguidelines.data.bilirubinGrade
 import com.keiichi.medguidelines.data.encephalopathyGrade
 import com.keiichi.medguidelines.data.ptGrade
+import com.keiichi.medguidelines.ui.component.rememberInput
 import com.keiichi.medguidelines.ui.component.LabPhotoScanCard
 import com.keiichi.medguidelines.ui.component.LabScanItem
 import com.keiichi.medguidelines.ui.component.MedGuidelinesScaffold
@@ -35,11 +35,11 @@ import com.keiichi.medguidelines.ui.component.TitleTopAppBar
 @Composable
 fun ChildPughScreen(navController: NavController) {
     // 各項目の選択（ラジオボタンの位置 0..2）。写真の読み取り結果で上書きできるよう、ここで持つ。
-    var bilirubin by rememberSaveable { mutableIntStateOf(0) }
-    var albumin by rememberSaveable { mutableIntStateOf(0) }
-    var pt by rememberSaveable { mutableIntStateOf(0) }
-    var ascites by rememberSaveable { mutableIntStateOf(0) }
-    var encephalopathy by rememberSaveable { mutableIntStateOf(0) }
+    var bilirubin by rememberInput("childPugh.bilirubin") { mutableIntStateOf(0) }
+    var albumin by rememberInput("childPugh.albumin") { mutableIntStateOf(0) }
+    var pt by rememberInput("childPugh.pt") { mutableIntStateOf(0) }
+    var ascites by rememberInput("childPugh.ascites") { mutableIntStateOf(0) }
+    var encephalopathy by rememberInput("childPugh.encephalopathy") { mutableIntStateOf(0) }
 
     val totalScore = bilirubin + albumin + pt + ascites + encephalopathy + 5
     val childPughScoreABC = when (totalScore) {

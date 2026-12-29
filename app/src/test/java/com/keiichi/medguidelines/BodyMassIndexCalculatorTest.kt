@@ -130,4 +130,10 @@ class BodyMassIndexCalculatorTest {
             BmiReference.orderFor(Locale.JAPAN)
         )
     }
+
+    @Test
+    fun blankValueGivesNoResult() {
+        org.junit.Assert.assertNull(com.keiichi.medguidelines.data.calculateBodyMassIndex(Double.NaN, 60.0))
+        org.junit.Assert.assertNull(com.keiichi.medguidelines.data.calculateBodyMassIndex(165.0, Double.NaN))
+    }
 }

@@ -41,6 +41,8 @@ sealed interface Check {
     data object Confirmed : Check
     /** ルールと違う値を読んだ */
     data class Different(val medGemmaValue: Double) : Check
+    /** 手書きで、OCR の値（[ocrValue]）の代わりに MedGemma の値を使った */
+    data class Replaced(val ocrValue: Double) : Check
     /** MedGemma はこの項目を見つけられなかった */
     data object NotFound : Check
 }
@@ -162,7 +164,10 @@ object LabReportReader {
         if (!first.medGemmaAvailable) return first
 
         val start = SystemClock.elapsedRealtime()
-        val output = MedGemmaLabReader.readBitmap(context, strip, StripVerification.prompt(first.stripRows.size, specs))
+        val output = MedGemmaLabReader.readBitmap(
+            context, strip, StripVerification.prompt(first.stripRows.size, specs),
+            StripVerification.maxOutputTokens(specs), StripVerification.answerPattern(specs),
+        )
         Log.d(TAG, "medgemma ${SystemClock.elapsedRealtime() - start}ms")
         val byMedGemma = StripVerification.interpret(output, first.stripRows, specs)
 
@@ -189,6 +194,12 @@ object LabReportReader {
                     filled[key] = mg.copy(box = rule.box, upperLimit = rule.upperLimit)
                 // 別の項目の値を答えたときは取り違えなので、警告は出さず ✓ も付けない
                 first.found.any { (other, v) -> other != key && same(v.value, mg.value) } -> checks[key] = Check.NotFound
+                // 手書きは OCR の読み違いが多い。OCR の読みがそろわなかった値は、確認を促したまま MedGemma の値にする
+                // （実物: 165.8 を 194、59.3 を 57.3 と読んだ）。印刷の値は MedGemma も誤ることがあるので替えない
+                spec.handwritten && rule.uncertain -> {
+                    filled[key] = mg.copy(box = rule.box, uncertain = true)
+                    checks[key] = Check.Replaced(rule.value)
+                }
                 else -> checks[key] = Check.Different(mg.value)
             }
         }

@@ -58,7 +58,7 @@ fun NumberInTextField(
     // 指定した場合は文字数で縮めずにこの大きさで固定する（画面内で大きさを揃えるため）
     fontSize: TextUnit? = null
 ) {
-    var text by remember { mutableStateOf(formatter.format(value.doubleValue * multiplier)) }
+    var text by remember { mutableStateOf(if (value.doubleValue.isNaN()) "" else formatter.format(value.doubleValue * multiplier)) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -66,7 +66,9 @@ fun NumberInTextField(
     var lastTypedValue by remember { mutableDoubleStateOf(Double.NaN) }
 
     fun formattedText(): String =
-        if (isJapaneseUnit.value) {
+        if (value.doubleValue.isNaN()) {
+            "" // 未入力
+        } else if (isJapaneseUnit.value) {
             formatter.format(value.doubleValue)
         } else {
             formatter.format(value.doubleValue * changeValueRate)
@@ -158,7 +160,8 @@ fun NumberInTextField(
         maxLines = 1,
         interactionSource = interactionSource,
         colors = TextFieldDefaults.colors(
-            unfocusedContainerColor = MaterialTheme.colorScheme.onPrimary,
+            // 未入力（NaN）の欄を目立たせる
+            unfocusedContainerColor = if (value.doubleValue.isNaN()) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.onPrimary,
             focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
             unfocusedLabelColor = MaterialTheme.colorScheme.primary,
             focusedLabelColor = MaterialTheme.colorScheme.error,

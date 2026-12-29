@@ -88,4 +88,12 @@ class StripVerificationTest {
         assertNull(found["TBIL"])
         assertNull(found["ALB"])
     }
+
+    @Test
+    fun answerPatternOnlyForHandwriting() {
+        org.junit.Assert.assertNull(StripVerification.answerPattern(LabItemSpecs.BLOOD_GAS))
+        val pattern = Regex(StripVerification.answerPattern(com.keiichi.medguidelines.data.BodySizeSpecs.ALL)!!)
+        org.junit.Assert.assertTrue(pattern.matches("HEIGHT | #3 | 171.5 cm\nWEIGHT | NA | NA"))
+        org.junit.Assert.assertFalse(pattern.matches("The user wants me to extract the height"))
+    }
 }

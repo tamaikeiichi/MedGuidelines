@@ -11,8 +11,17 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.ExperimentalFlags
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
+import com.google.ai.edge.litertlm.ResponseFormat
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -71,27 +80,37 @@ object MedGemmaLabReader {
         dir.listFiles { f -> f.extension == "litertlm" && f.canRead() }?.maxByOrNull { it.length() }
     }
 
-    /** 画像（切り出した行など）と指示を渡す */
-    suspend fun readBitmap(context: Context, bitmap: Bitmap, prompt: String): String =
+    /**
+     * 画像（切り出した行など）と指示を渡す。
+     * [answerPattern] があれば、答えはその正規表現の形だけを書かせる。長く続いたら [maxOutputTokens] で打ち切る。
+     * 呼び出し側のコルーチンを取り消すと、途中で止まる。
+     */
+    suspend fun readBitmap(context: Context, bitmap: Bitmap, prompt: String, maxOutputTokens: Int, answerPattern: String?): String =
         withContext(Dispatchers.Default) {
             mutex.withLock {
                 val model = findModel(context) ?: throw ModelNotFoundException(modelDir(context))
                 val image = File.createTempFile("strip", ".png", context.cacheDir)
                 try {
                     image.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    withFallback(context, model, prompt, image)
+                    withFallback(context, model, prompt, image, maxOutputTokens, answerPattern)
                 } finally {
                     image.delete()
                 }
             }
         }
 
-    private fun withFallback(context: Context, model: File, prompt: String, image: File?): String {
+    private suspend fun withFallback(
+        context: Context, model: File, prompt: String, image: File?, maxOutputTokens: Int, answerPattern: String?,
+    ): String {
         var lastError: Throwable? = null
         // 今の設定で失敗したら（GPU の不具合など）、次の設定でやり直す
         while (configIndex < CONFIGS.size) {
             try {
-                return ask(obtainEngine(context, model), image, prompt)
+                val engine = obtainEngine(context, model)
+                currentCoroutineContext().ensureActive() // モデルの読み込み中に取り消された
+                return ask(engine, image, prompt, maxOutputTokens, answerPattern)
+            } catch (e: CancellationException) {
+                throw e // 取り消しは失敗ではないので、次の設定に進まない
             } catch (e: Exception) {
                 Log.w(TAG, "inference failed with ${CONFIGS[configIndex].name}", e)
                 lastError = e
@@ -103,18 +122,48 @@ object MedGemmaLabReader {
         throw IllegalStateException("MedGemma inference failed: ${lastError?.message}", lastError)
     }
 
-    private fun ask(engine: Engine, image: File?, prompt: String): String =
+    private suspend fun ask(engine: Engine, image: File?, prompt: String, maxOutputTokens: Int, answerPattern: String?): String =
         engine.createConversation(
-            ConversationConfig(samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0))
-        ).use {
-            val reply = it.sendMessage(
-                if (image == null) Contents.of(Content.Text(prompt))
-                else Contents.of(Content.ImageFile(image.absolutePath), Content.Text(prompt))
+            ConversationConfig(
+                samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
+                // 手書きの写真では、答えの前に見えない下書き（thinking）を数百トークン書いて 85 秒以上かかった
+                // thinking を切っても書き始めるので、答えの形も answerPattern で決めておく
+                thinkingConfig = ThinkingConfig(enableThinking = false, thinkingTokenBudget = 0),
+                enableResponseFormat = answerPattern != null,
             )
-            reply.contents.contents.filterIsInstance<Content.Text>()
-                .joinToString("") { text -> text.text }
-                // 返答には検査値（患者情報）が入るのでログに出さない
-                .also { Log.d(TAG, "answered with ${CONFIGS[configIndex].name}: ${reply.executorStats}") }
+        ).use { conversation ->
+            val answer = StringBuffer()
+            val done = CompletableDeferred<Unit>()
+            conversation.sendMessageStream(
+                if (image == null) Contents.of(Content.Text(prompt))
+                else Contents.of(Content.ImageFile(image.absolutePath), Content.Text(prompt)),
+                object : MessageCallback {
+                    override fun onMessage(message: Message) {
+                        message.contents.contents.filterIsInstance<Content.Text>().forEach { answer.append(it.text) }
+                    }
+
+                    override fun onDone() {
+                        done.complete(Unit)
+                    }
+
+                    override fun onError(throwable: Throwable) {
+                        done.completeExceptionally(throwable)
+                    }
+                },
+                maxOutputToken = maxOutputTokens,
+                responseFormat = answerPattern?.let { ResponseFormat.regex(it) },
+            )
+            try {
+                done.await()
+            } catch (e: CancellationException) {
+                // 推論が止まる前に会話を閉じると落ちるので、止まるのを待つ
+                conversation.cancelProcess()
+                withContext(NonCancellable) { done.join() }
+                throw e
+            }
+            // 返答には検査値（患者情報）が入るのでログに出さない
+            Log.d(TAG, "answered with ${CONFIGS[configIndex].name}: ${answer.length} chars")
+            answer.toString()
         }
 
     private class BackendConfig(val name: String, val text: () -> Backend, val vision: () -> Backend)

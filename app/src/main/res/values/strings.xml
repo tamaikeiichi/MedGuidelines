@@ -105,6 +105,15 @@
     <string name="cl" translatable="false">Cl&lt;sup>-&lt;/sup></string>
     <string name="k" translatable="false">K&lt;sup>+&lt;/sup></string>
     <string name="acidemia">Acidemia</string>
+    <string name="bloodGasPhMissing">pH is blank, so no assessment can be made.</string>
+    <string name="bloodGasHco3Missing">HCO3 is blank, so a metabolic or respiratory cause cannot be determined.</string>
+    <string name="bloodGasPaco2Missing">pCO2 is blank, so a respiratory disorder cannot be assessed.</string>
+    <string name="bloodGasCompensationNeedsPaco2">pCO2 is blank, so an additional respiratory disorder cannot be assessed.</string>
+    <string name="bloodGasAnionGapNeedsNaCl">Na or Cl is blank, so the anion gap cannot be calculated.</string>
+    <string name="bloodGasAlbuminMissing">Albumin is blank, so the anion gap is not corrected.</string>
+    <string name="bloodGasPao2Missing">pO2 is blank, so A-aDO2 cannot be calculated.</string>
+    <string name="bloodGasInconsistent">pH does not match HCO3 and pCO2. Please check the values.</string>
+    <string name="bloodGasCauseUndetermined">HCO3 and pCO2 are both within the reference range, so the cause cannot be determined.</string>
     <string name="alkalemia">Alkalemia</string>
     <string name="metabolicAcidosis">Metabolic Acidosis</string>
     <string name="additionalRespiratoryAlkalosis">Additional respiratory alkalosis</string>
@@ -1018,6 +1027,8 @@
     <string name="labScanButton">Photograph lab report</string>
     <string name="labScanRunning">Reading…</string>
     <string name="labScanChecking">MedGemma 2 is checking the values…</string>
+    <string name="labScanStopChecking">Stop checking</string>
+    <string name="labScanReplaced">Filled in the value read by MedGemma 2. Text recognition read %s.</string>
     <string name="labScanFailed">Reading failed: %s</string>
     <string name="labScanDisagree">MedGemma 2 read %s. Please check.</string>
     <string name="labScanDescriptionChildPugh">Beta: take a photo of a lab report (Japanese or English). The text is recognized on this device and T-Bil, Alb and PT are filled in. A ✓ appears when MedGemma 2 has double-checked a value. Choose ascites and encephalopathy yourself.</string>

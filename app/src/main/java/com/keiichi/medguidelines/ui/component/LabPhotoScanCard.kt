@@ -59,12 +59,19 @@ import com.keiichi.medguidelines.ai.LabScanResult
 import com.keiichi.medguidelines.ai.MedGemmaLabReader
 import com.keiichi.medguidelines.data.FoundValue
 import com.keiichi.medguidelines.data.LabItemSpec
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.util.Locale
 
 /** 画面に出す 1 項目（[key] は [LabItemSpec.key]） */
 data class LabScanItem(val key: String, val name: String, val unit: String)
+
+/** MedGemma の確認をあきらめるまでの時間（初回のモデルの準備も含む） */
+private const val VERIFY_TIMEOUT_MS = 120_000L
 
 /** 写真読み取りの状態 */
 private sealed interface ScanState {
@@ -94,6 +101,8 @@ fun LabPhotoScanCard(
     @StringRes description: Int,
     @StringRes button: Int = R.string.labScanButton,
     @StringRes unreadableMessage: Int = R.string.labScanUnreadable,
+    /** 写真 1 枚につき 1 回、最初の [onFound] の直前に呼ぶ。前の値を消すのに使う */
+    onNewReading: () -> Unit = {},
     /** 読めた項目（キーは [LabItemSpec.key]）。[FoundValue.value] は画面で使う単位にそろえた値 */
     onFound: (Map<String, FoundValue>) -> Unit,
 ) {
@@ -102,6 +111,7 @@ fun LabPhotoScanCard(
     var state by remember { mutableStateOf<ScanState>(ScanState.Idle) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     val medGemma = rememberMedGemmaInstall()
+    var scanJob by remember { mutableStateOf<Job?>(null) }
 
     val unreadable = stringResource(unreadableMessage)
     val failed = stringResource(R.string.labScanFailed)
@@ -113,9 +123,16 @@ fun LabPhotoScanCard(
             return@rememberLauncherForActivityResult
         }
         state = ScanState.Running
-        scope.launch {
+        scanJob = scope.launch {
+            var photoDeleted = false
             // デバッグ版だけ、写真と結果を残す（リリース版では何もしない）
             val debug = LabScanDebugStore.begin(context, uri, specs)
+            var reported = false
+            fun report(found: Map<String, FoundValue>) {
+                if (!reported) onNewReading()
+                reported = true
+                onFound(found)
+            }
             try {
                 // 1 段目: OCR とルール（約 1 秒）。すぐに表示して入力欄にも反映する
                 val first = LabReportReader.read(context, uri, specs)
@@ -124,29 +141,40 @@ fun LabPhotoScanCard(
                     state = ScanState.Failed(unreadable)
                     return@launch
                 }
-                if (first.found.isNotEmpty()) onFound(first.found)
+                if (first.found.isNotEmpty()) report(first.found)
                 if (!first.medGemmaAvailable) {
                     state = ScanState.Done(first)
                     return@launch
                 }
                 // 2 段目: 切り出した行の画像を MedGemma で読んで確かめる
                 state = ScanState.Checking(first)
+                // 確認には切り出した画像だけを使う。中止したあとに次の写真を消さないよう、ここで消しておく
+                deletePhotos(context)
+                photoDeleted = true
                 val checked = try {
-                    LabReportReader.verify(context, first, specs)
+                    withTimeout(VERIFY_TIMEOUT_MS) { LabReportReader.verify(context, first, specs) }
+                } catch (e: TimeoutCancellationException) {
+                    debug?.error("medgemma", e)
+                    state = ScanState.Done(first)
+                    return@launch
+                } catch (e: CancellationException) {
+                    throw e // 中止した。画面の状態は中止ボタンが変えてある
                 } catch (e: Exception) {
                     debug?.error("medgemma", e)
                     state = ScanState.Done(first)
                     return@launch
                 }
                 debug?.result("medgemma", checked)
-                if (checked.fromMedGemma.isNotEmpty()) onFound(checked.found)
+                if (checked.fromMedGemma.isNotEmpty()) report(checked.found)
                 state = if (checked.found.isEmpty()) ScanState.Failed(unreadable) else ScanState.Done(checked)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 debug?.error("read", e)
                 state = ScanState.Failed(String.format(failed, e.message ?: e.toString()))
             } finally {
                 // 検査結果の写真は端末にも残さない（デバッグ版は LabScanDebugStore が写しを持つ）
-                deletePhotos(context)
+                if (!photoDeleted) deletePhotos(context)
             }
         }
     }
@@ -193,7 +221,13 @@ fun LabPhotoScanCard(
             }
             MedGemmaDownloadProgress(medGemma.state, onCancel = medGemma.cancel)
             when (val s = state) {
-                is ScanState.Checking -> ScanResultView(s.result, items, checking = true)
+                is ScanState.Checking -> ScanResultView(
+                    s.result, items, checking = true,
+                    onStopChecking = {
+                        scanJob?.cancel()
+                        state = if (s.result.found.isEmpty()) ScanState.Failed(unreadable) else ScanState.Done(s.result)
+                    },
+                )
                 is ScanState.Done -> ScanResultView(s.result, items, checking = false)
                 is ScanState.Failed -> Text(
                     s.message,
@@ -212,7 +246,12 @@ fun LabPhotoScanCard(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, checking: Boolean) {
+internal fun ScanResultView(
+    result: LabScanResult,
+    items: List<LabScanItem>,
+    checking: Boolean,
+    onStopChecking: () -> Unit = {},
+) {
     val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
     val warnColor = MaterialTheme.colorScheme.error
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -276,6 +315,7 @@ internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, che
         items.forEach { item ->
             val message = when (val check = result.checks[item.key]) {
                 is Check.Different -> stringResource(R.string.labScanDisagree, fmt(check.medGemmaValue))
+                is Check.Replaced -> stringResource(R.string.labScanReplaced, fmt(check.ocrValue))
                 else -> null
             }
             if (message != null && !checking) {
@@ -292,7 +332,13 @@ internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, che
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LoadingIndicator(Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.labScanChecking), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.labScanChecking),
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onClick = onStopChecking) { Text(stringResource(R.string.labScanStopChecking)) }
             }
         }
     }
