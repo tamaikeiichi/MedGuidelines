@@ -83,27 +83,27 @@ class LabScanResultWindowTest {
         compose.onNodeWithTag("zoomArea").assertExists()
 
         // 帯をドラッグするとウィンドウが動く
-        val first = titlePosition()
+        val first = handlePosition()
         swipeUp(first + Offset(20f, 10f), 600)
-        assertEquals(first.y - 600f, titlePosition().y, 30f)
+        assertEquals(first.y - 600f, handlePosition().y, 30f)
 
         // 拡大していない画像をドラッグしても動く
-        val second = titlePosition()
+        val second = handlePosition()
         swipeUp(imageCenter(), 300)
-        assertEquals(second.y - 300f, titlePosition().y, 30f)
+        assertEquals(second.y - 300f, handlePosition().y, 30f)
 
         // 拡大中のドラッグは画像だけを動かす
         compose.onNodeWithTag("zoomArea").performTouchInput { doubleClick(center) }
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         assertTrue(scale() > 1.5f)
-        val third = titlePosition()
+        val third = handlePosition()
         swipeUp(imageCenter(), 100)
-        assertEquals(third.y, titlePosition().y, 1f)
+        assertEquals(third.y, handlePosition().y, 1f)
     }
 
-    private fun titlePosition() =
-        compose.onNodeWithText(string(R.string.labScanImageTitle), useUnmergedTree = true).fetchSemanticsNode().positionOnScreen
+    private fun handlePosition() =
+        compose.onNodeWithTag("dragHandle", useUnmergedTree = true).fetchSemanticsNode().positionOnScreen
 
     private fun imageCenter(): Offset {
         val node = compose.onNodeWithTag("zoomArea").fetchSemanticsNode()

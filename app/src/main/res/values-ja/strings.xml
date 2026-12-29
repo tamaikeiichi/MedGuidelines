@@ -604,12 +604,10 @@
     <string name="labScanButton">検査結果を撮影</string>
     <string name="labScanRunning">読み取り中…</string>
     <string name="labScanChecking">MedGemma 2 で確認中…</string>
-    <string name="labScanResultHeader">写真から読み取った値</string>
     <string name="labScanFailed">読み取りに失敗しました: %s</string>
     <string name="labScanDisagree">MedGemma 2 は %s と読みました。確認してください。</string>
     <string name="labScanDescriptionChildPugh">β版：検査結果（日本語・英語）を撮影すると、端末内で文字を読み取り、T-Bil・Alb・PT を入力します。MedGemma 2 で確認できた値には ✓ が付きます。腹水と脳症はご自身で選んでください。</string>
     <string name="labScanDescriptionBloodGas">β版：血液ガスの結果（日本語・英語）を撮影すると、端末内で文字を読み取り、pH・PaO2・PaCO2・HCO3・Na・K・Cl・Alb を入力します。MedGemma 2 で確認できた値には ✓ が付きます。</string>
-    <string name="labScanImageTitle">切り出した画像</string>
     <string name="labScanOpenImage">切り出した画像を見る</string>
     <string name="labScanCloseImage">閉じる</string>
     <string name="labScanVenous">静脈血の検体です。pO₂ は動脈血の PaO₂ ではないので、確認してください。</string>

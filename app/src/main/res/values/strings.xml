@@ -1018,12 +1018,10 @@
     <string name="labScanButton">Photograph lab report</string>
     <string name="labScanRunning">Reading…</string>
     <string name="labScanChecking">MedGemma 2 is checking the values…</string>
-    <string name="labScanResultHeader">Values read from the photo</string>
     <string name="labScanFailed">Reading failed: %s</string>
     <string name="labScanDisagree">MedGemma 2 read %s. Please check.</string>
     <string name="labScanDescriptionChildPugh">Beta: take a photo of a lab report (Japanese or English). The text is recognized on this device and T-Bil, Alb and PT are filled in. A ✓ appears when MedGemma 2 has double-checked a value. Choose ascites and encephalopathy yourself.</string>
     <string name="labScanDescriptionBloodGas">Beta: take a photo of a blood gas report (Japanese or English). The text is recognized on this device and pH, PaO2, PaCO2, HCO3, Na, K, Cl and Alb are filled in. A ✓ appears when MedGemma 2 has double-checked a value.</string>
-    <string name="labScanImageTitle">Cropped rows</string>
     <string name="labScanOpenImage">Show cropped rows</string>
     <string name="labScanCloseImage">Close</string>
     <string name="labScanVenous">This is a venous sample. The pO₂ is not an arterial PaO₂. Please check.</string>

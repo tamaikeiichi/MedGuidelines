@@ -216,8 +216,6 @@ internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, che
     val colorOf = items.mapIndexed { i, item -> item.key to itemColors[i % itemColors.size] }.toMap()
     val warnColor = MaterialTheme.colorScheme.error
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.labScanResultHeader), style = MaterialTheme.typography.titleSmall)
-
         if (result.venous) {
             Text(
                 "⚠ " + stringResource(R.string.labScanVenous),
@@ -234,7 +232,6 @@ internal fun ScanResultView(result: LabScanResult, items: List<LabScanItem>, che
             if (imageOpen) {
                 key(strip) {
                     FloatingZoomWindow(
-                        title = stringResource(R.string.labScanImageTitle),
                         aspectRatio = strip.width.toFloat() / strip.height,
                         onClose = { imageOpen = false },
                     ) { StripImage(result, strip, colorOf, checking) }

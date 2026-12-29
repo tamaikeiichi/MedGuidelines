@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,16 +63,16 @@ val ZoomKey = SemanticsPropertyKey<Float>("Zoom")
 
 private const val MAX_ZOOM = 8f
 private const val DOUBLE_TAP_ZOOM = 3f
+private const val WINDOW_ALPHA = 0.7f
 
 /**
- * 画面の上に浮かぶウィンドウ。下の画面はそのままスクロールや入力ができる。
+ * 画面の上に浮かぶ半透明のウィンドウ。下の画面はそのままスクロールや入力ができる。
  * 上の帯か、拡大していない中身（[content]、縦横比 [aspectRatio]）をドラッグすると動く。
  * 中身はピンチで拡大し、拡大中のドラッグは中身のほうを動かす。ダブルタップで拡大と元の大きさを切り替えられる。
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun FloatingZoomWindow(
-    title: String,
     aspectRatio: Float,
     onClose: () -> Unit,
     content: @Composable () -> Unit,
@@ -105,11 +105,10 @@ fun FloatingZoomWindow(
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
         Surface(
-            modifier = Modifier.width(width),
+            modifier = Modifier.width(width).alpha(WINDOW_ALPHA),
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
         ) {
             // ウィンドウごと動くので、ウィンドウの中の座標ではなく画面の座標（raw）で動いた量を測る
             val drag = remember { WindowDrag() }
@@ -133,8 +132,7 @@ fun FloatingZoomWindow(
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.DragHandle, contentDescription = null, Modifier.size(20.dp))
-                        Text(title, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleSmall)
+                        Icon(Icons.Filled.DragHandle, contentDescription = null, Modifier.size(20.dp).testTag("dragHandle"))
                     }
                     IconButton(onClick = onClose) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.labScanCloseImage))
