@@ -1,6 +1,6 @@
 # MedGuidelines Privacy Policy
 
-Last updated: December 23, 2026
+Last updated: December 31, 2026
 
 This privacy policy applies to the Android app "MedGuidelines" (the "App"), provided free of charge by an individual developer (the "Developer").
 
@@ -8,7 +8,7 @@ This privacy policy applies to the Android app "MedGuidelines" (the "App"), prov
 
 - The App has no account sign-up, no ads and no usage analytics.
 - The Developer does not collect any personal or health information from users.
-- Photos of lab reports are processed only on your device and are never sent anywhere. Each photo is deleted once it has been read.
+- Photos you take (of lab results or height and weight records) are processed only on your device and are never sent anywhere. Each photo is deleted once it has been read.
 
 ## Information stored on your device
 
@@ -16,14 +16,14 @@ Favorites, display settings, saved inputs and similar data are stored only on yo
 
 If Android backup is turned on, Android may back up these settings to your Google account (the MedGemma 2 model is never backed up).
 
-## Taking and reading photos of lab reports (beta)
+## Taking and reading photos of lab results, height and weight (beta)
 
-Some screens let you take a photo of a lab report and read the values from it.
+Some screens let you take a photo of a lab report, a lab result display, or a height and weight record (including handwriting) and read the values from it.
 
 - The photo is taken with your device's camera app. The App itself does not request the camera permission.
-- Text is recognized on your device with Google ML Kit text recognition. The photo is not sent to Google or to the Developer.
+- Text is recognized on your device with Google ML Kit text recognition and a handwritten digit model included in the App. The photo is not sent to Google or to the Developer.
 - The values that are read are only filled into the fields on the screen. They are not saved.
-- The photo is kept in the App's temporary folder only while it is being read, and is deleted afterwards.
+- The photo is kept in the App's temporary folder only while it is being read, and is deleted afterwards. If the App is closed before it finishes, any remaining photo is deleted the next time you take one.
 
 Google ML Kit may contact Google's servers to receive bug fixes and model updates, and may send Google statistics about how the API performs and is used. Photos and recognized text are not sent. See the [ML Kit Terms](https://developers.google.com/ml-kit/terms) for details.
 

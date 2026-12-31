@@ -1,1 +1,7 @@
-• Minor fixes.
+• New (beta): read values from a photo on the Child-Pugh, blood gas, acute pancreatitis and BMI screens. BMI also reads handwritten numbers.
+• Photos are processed only on your device and deleted after reading. Always check values against the original.
+• Optional download: the MedGemma 2 AI model (about 4.7 GB) to double-check readings.
+• New BMI and standard body weight screen.
+• Improved blood gas interpretation.
+• Search Japanese eras before Meiji.
+• Refreshed design.
